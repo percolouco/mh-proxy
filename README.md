@@ -283,3 +283,4 @@ Modifier `custom/custom.css|js` ne demande aucune action : rechargez la page.
 | 2.3.4 | 2026-11-21 | Plan de finition : carte « Plan possible (75 à 90 %) » ajoutée avant le « Meilleur moment » quand un plan faisable existe plus tard. |
 | 2.3.5 | 2026-11-21 | Plan de finition : « Coup de Butoir » abrégé en CDB ; pas de bouton « Ajouter » pour une frappe à moins de 10 % de chances de toucher ou moins de 5 dégâts (hypnotisme compris). |
 | 2.4.0 | 2026-11-30 | Kiki Meter : ligne « Critiques / attaque » (attaques critiques sur le total des attaques faites, reprise de tout l'historique des mails de combat depuis janvier  ; chaque troll compté séparément). |
+| 2.4.1 | 2026-11-30 | Kiki Meter : ligne « Esquivées / attaque » (attaques esquivées par la cible, esquives parfaites comprises, sur tout l'historique des mails de combat). |
