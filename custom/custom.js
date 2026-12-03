@@ -3346,7 +3346,7 @@
           nom.parentNode.insertBefore(pic, nom.nextSibling);
         }
         var proche = h.dla_at && Date.now() > h.dla_at - HYPNO_MARGE;
-        pic.title = 'Hypnotis\u00e9 le ' + h.depuis_fmt + ' (heure de Paris)' + (h.dla_at ? ' \u2014 prochain tour estim\u00e9 vers ' + new Date(h.dla_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (proche ? ' : il a peut-\u00eatre d\u00e9j\u00e0 r\u00e9activ\u00e9 son tour (marge \u00b1 30 min)' : '') : ' \u2014 jusqu\'\u00e0 son prochain tour');
+        pic.title = 'Hypnotis\u00e9 le ' + h.depuis_fmt + (h.dla_at ? ' \u2014 prochain tour estim\u00e9 vers ' + new Date(h.dla_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (proche ? ' : il a peut-\u00eatre d\u00e9j\u00e0 r\u00e9activ\u00e9 son tour (marge \u00b1 30 min)' : '') : ' \u2014 jusqu\'\u00e0 son prochain tour');
         tr.classList.toggle('mhx-hypno-fin', !!proche);
       });
     };
