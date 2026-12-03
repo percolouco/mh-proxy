@@ -1104,7 +1104,7 @@
   // Attaque réussie sur un monstre (sortilège ou compétence) : dégâts, PV perdus, mort, butin -> groupe WhatsApp.
   function parseAttaque(txt) {
     // Fr\u00e9n\u00e9sie : deux attaques sur la page (\u00ab Votre premi\u00e8re Attaque \u00bb / \u00ab Votre seconde Attaque \u00bb), chacune lue \u00e0 part
-    var fr = /Votre premi\u00e8re Attaque(.*?)Votre seconde Attaque(.*?)(?: Cette action vous a co|$)/.exec(txt);
+    var fr = /Votre premi\u00e8re Attaque(.*?)Votre (?:seconde|deuxi\u00e8me) Attaque(.*?)(?: Cette action vous a co|$)/.exec(txt); // Fr\u00e9n\u00e9sie (seconde) et RotoBaffe (deuxi\u00e8me)
     if (fr) {
       var tf = /Comp\u00e9tence : (.{1,40}?)(?= (?:Vous|Votre)\b)/.exec(txt), coups = [], sigs = [];
       [fr[1], fr[2]].forEach(function (seg, i) {
@@ -1113,7 +1113,8 @@
       });
       if (!coups.length) return null;
       var r1 = parseAttaqueSimple(fr[1]) || parseAttaqueSimple(fr[2]);
-      return { type: 'attaque', nom: tf ? tf[1] : 'Fr\u00e9n\u00e9sie', moyen: 'comp\u00e9tence', effet: r1 ? r1.effet : '', critique: false, sig: sigs.join('|'), monstres: coups };
+      var fin = /VOTRE (.{3,30}?) EST MAINTENANT TERMIN/.exec(txt), nomFin = fin ? fin[1].toLowerCase().replace(/(^|[ -])(\S)/g, function (x, a1, c) { return a1 + c.toUpperCase(); }) : '';
+      return { type: 'attaque', nom: tf ? tf[1] : (nomFin || 'Fr\u00e9n\u00e9sie'), moyen: 'comp\u00e9tence', effet: r1 ? r1.effet : '', critique: false, sig: sigs.join('|'), monstres: coups };
     }
     return parseAttaqueSimple(txt);
   }
