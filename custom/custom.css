@@ -220,6 +220,7 @@ tr.mhx-gwfiltre-cache { display: none !important; }
 
 /* Monstre hypnotise (vue) : ligne violette jusqu'a son prochain tour */
 tr.mhx-hypno > td { background: var(--mhx-hypno) !important; background-image: none !important; }
+tr.mhx-hypno.mhx-hypno-fin > td { background: #ece0f5 !important; } /* tour proche (marge ± 30 min) : violet plus clair */
 .mhx-hypno-pic { font-size: var(--mhx-picto); vertical-align: middle; cursor: help; }
 
 /* Ordres : distance / DLA jusqu'a l'objectif ; Bienvenue : gowap surcharge */

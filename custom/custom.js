@@ -1911,7 +1911,7 @@
     var h = Math.floor(moy);
     return {
       dla: h + 'h ' + pad(Math.round((moy - h) * 60)) + 'm' + (cdm ? ' (CDM)' : ' (historique, peu fiable : CDM introuvable)'),
-      debut: fmt(debut), min: fmt(min), max: fmt(max), minMs: min.getTime()
+      debut: fmt(debut), min: fmt(min), max: fmt(max), minMs: min.getTime(), durMs: moy * 3600000, cdm: !!cdm
     };
   }
 
@@ -1971,6 +1971,9 @@
       if (!dates.length) dates = all; // format inattendu : on retombe sur tous les \u00e9v\u00e9nements
       var s = dates.length ? monsterDla(dates, cdm) : null;
       if (!s) return;
+      try { var me0 = aggroTroll(), mid0 = (/ai_IDPJ=(\d+)/.exec(location.search) || [])[1]; if (me0 && mid0) { // prochain tour estim\u00e9 transmis au serveur : fin automatique de l'hypnotisme (sans effet si le monstre n'est pas hypnotis\u00e9)
+        var nx = s.minMs; while (nx < Date.now() - 3600000 && s.durMs > 0) nx += s.durMs;
+        mhdPost(HYPNO_URL, 'action=dla&troll=' + me0 + '&monstre=' + mid0 + '&ts=' + Math.round(nx / 1000) + '&src=' + (s.cdm ? 1 : 0), function () {}); } } catch (e) { /* ignore */ }
       MONSTRE_PROCHAIN_TOUR = s.minMs; // pour le plan de finition (fin de la fenetre : le monstre peut rejouer a partir de la)
       tacBox();
       var tr = document.getElementById('mhx-tac-tour'); tr.textContent = '';
@@ -3323,6 +3326,7 @@
   // Le monstre redevient normal d\u00e8s qu'il a jou\u00e9 : sa page est relue en arri\u00e8re-plan (lecture seule, comme l'aggro) \u00e0 chaque ouverture
   // de la vue et, s'il a un \u00e9v\u00e9nement de sa part apr\u00e8s l'hypnotisme, l'hypno est marqu\u00e9e termin\u00e9e sur le serveur.
   var HYPNO_URL = '/_mhx/api/notif/hypno.php';
+  var HYPNO_MARGE = 30 * 60000; // marge autour du prochain tour estim\u00e9 du monstre (il peut r\u00e9activer son tour un peu avant ou apr\u00e8s)
   function addHypnoVue() {
     if (!/\/Play_vue2\.php$/.test(location.pathname)) return;
     var hyp = null, checked = {}, running = false;
@@ -3331,14 +3335,20 @@
       document.querySelectorAll('#VUE_monstres tbody tr').forEach(function (tr) {
         var ref = tr.querySelector('td.ref'), nom = tr.querySelector('td a.monstre');
         if (!ref || !nom) return;
-        var h = hyp[ref.textContent.trim()], pic = tr.querySelector('.mhx-hypno-pic');
+        var rid = ref.textContent.trim(), h = hyp[rid], pic = tr.querySelector('.mhx-hypno-pic');
+        if (h && h.dla_at && Date.now() > h.dla_at + HYPNO_MARGE) { // prochain tour d\u00e9pass\u00e9 (marge comprise) : le monstre a pu se r\u00e9veiller, hypno termin\u00e9e
+          var me1 = aggroTroll(); if (me1) mhdPost(HYPNO_URL, 'action=clear&troll=' + me1 + '&monstre=' + rid, function () {});
+          delete hyp[rid]; h = null;
+        }
         if (!h) { tr.classList.remove('mhx-hypno'); if (pic) pic.parentNode.removeChild(pic); return; }
         tr.classList.add('mhx-hypno');
         if (!pic) {
           pic = document.createElement('span'); pic.className = 'mhx-hypno-pic'; pic.textContent = ' \ud83d\ude34';
           nom.parentNode.insertBefore(pic, nom.nextSibling);
         }
-        pic.title = 'Hypnotis\u00e9 depuis ' + h.depuis + ' \u2014 jusqu\'\u00e0 son prochain tour';
+        var proche = h.dla_at && Date.now() > h.dla_at - HYPNO_MARGE;
+        pic.title = 'Hypnotis\u00e9 depuis ' + h.depuis + (h.dla_at ? ' \u2014 prochain tour estim\u00e9 vers ' + new Date(h.dla_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (proche ? ' : il a peut-\u00eatre d\u00e9j\u00e0 r\u00e9activ\u00e9 son tour (marge \u00b1 30 min)' : '') : ' \u2014 jusqu\'\u00e0 son prochain tour');
+        tr.classList.toggle('mhx-hypno-fin', !!proche);
       });
     };
     var iso = function (d) { var m = /(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2}:\d{2})/.exec(d); return m ? m[3] + '-' + m[2] + '-' + m[1] + ' ' + m[4] : ''; };
@@ -3362,6 +3372,16 @@
           if (joue) {
             mhdPost(HYPNO_URL, 'action=clear&troll=' + me + '&monstre=' + id, function () {});
             delete hyp[id]; paint();
+          } else if (hyp[id] && !hyp[id].dla_at) { // pas de prochain tour connu (CDM jamais ouverte) : estimation d'apr\u00e8s l'historique du monstre
+            var ds = evts.filter(function (e) { var t = e.descr.replace(/[\s\u00a0]+/g, ' '); return re.test(t) && !/influenc|hypnot|a \u00e9t\u00e9/i.test(t); }).map(function (e) { return e.date; });
+            var est = ds.length >= 3 ? monsterDla(ds, null) : null;
+            if (est && est.durMs > 0) {
+              var nx = est.minMs, dep = Date.now() - hyp[id].age * 1000;
+              while (nx < dep && nx < Date.now() + 864e5 * 3) nx += est.durMs;
+              hyp[id].dla_at = nx;
+              mhdPost(HYPNO_URL, 'action=dla&troll=' + me + '&monstre=' + id + '&ts=' + Math.round(nx / 1000) + '&src=0', function () {});
+              paint();
+            }
           }
         })
         .catch(function () { /* ignore */ })
@@ -3370,6 +3390,7 @@
     var load = function () {
       fetch(HYPNO_URL, { referrerPolicy: 'no-referrer' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (l) {
         if (!l) return;
+        Object.keys(l).forEach(function (k) { if (typeof l[k].dla_in === 'number') l[k].dla_at = Date.now() + l[k].dla_in * 1000; });
         hyp = l; paint();
         var me = aggroTroll();
         if (!me) return;
