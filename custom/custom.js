@@ -1586,7 +1586,7 @@
       try { d = JSON.parse(h3.getAttribute('data-json')); } catch (e) { return; }
       var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(d.dla || '');
       if (!m) return;
-      var when = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      var when = parisMs(+m[1], +m[2], +m[3], +m[4], +m[5], +m[6]); // DLA en heure de Paris, quel que soit le fuseau du navigateur
       var left = when - Date.now();
       var el = document.createElement('div');
       el.className = 'mhx-dla' + (left <= 0 ? ' mhx-dla-past' : left < 3 * 3600e3 ? ' mhx-dla-soon' : '');
@@ -1663,8 +1663,8 @@
               var sv = serveur[m[1]], ps = sv && /(\d+)\s*minute/i.exec(sv.poids || '');
               if (!ps || !(sv.tour > 0)) return;
               i = { poids: parseInt(ps[1], 10), tour: sv.tour };
-              var mj = /^\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(sv.maj || '');
-              vieux = mj ? ' (relev\u00e9 le ' + mj[2] + '/' + mj[1] + ' \u00e0 ' + mj[3] + ')' : ' (valeur du serveur)';
+              var mj = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(sv.maj || '') ? dateLocale(sv.maj) : ''; // sv.maj : UTC serveur -> Paris
+              vieux = mj ? ' (relev\u00e9 le ' + mj.replace(' ', ' \u00e0 ') + ')' : ' (valeur du serveur)';
             }
             var el = document.createElement('div');
             el.className = 'mhx-poids-tb';
@@ -1868,7 +1868,7 @@
   function monsterDla(dateStrs, cdm) {
     var toDate = function (s) {
       var a = s.split(' '), d = a[0].split('/'), t = a[1].split(':');
-      return new Date(d[2], d[1] - 1, d[0], t[0], t[1], t[2]);
+      return new Date(parisMs(+d[2], +d[1], +d[0], +t[0], +t[1], +t[2])); // heure de Paris
     };
     var dates = dateStrs.map(toDate).sort(function (a, b) { return a - b; });
     if (!dates.length) return null;
@@ -1903,7 +1903,7 @@
     }
     var pad = function (x) { return (x < 10 ? '0' : '') + x; };
     var fmt = function (dt) {
-      return pad(dt.getDate()) + '/' + pad(dt.getMonth() + 1) + ' \u00e0 ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+      return parisHM(dt.getTime()).replace(' ', ' \u00e0 ');
     };
     var debut = act[act.length - 1];
     var min = new Date(debut.getTime() + moy * 3600000);
@@ -2454,7 +2454,7 @@
         if (gp) d.items.forEach(function (it) { it.dist = distGowap(it, gp); }); // Dist. = distance au suivant
         var anciens = d.items.filter(function (it) { return it.age > d.age + 600; }).length; // vus lors d'une vue precedente
         var h = Math.floor(d.age / 3600), min = Math.floor(d.age / 60) % 60;
-        info.textContent = d.items.length + ' tr\u00e9sors' + (anciens ? ' (dont ' + anciens + ' conserv\u00e9s d\u2019une vue pr\u00e9c\u00e9dente)' : '') + ', derni\u00e8re vue du ' + d.maj + ' (il y a ' + (h ? h + ' h ' : '') + min + ' min)' + (gp ? ' \u2014 distances depuis le suivant (X=' + gp.x + ' Y=' + gp.y + ' N=' + gp.n + ')' : '');
+        info.textContent = d.items.length + ' tr\u00e9sors' + (anciens ? ' (dont ' + anciens + ' conserv\u00e9s d\u2019une vue pr\u00e9c\u00e9dente)' : '') + ', derni\u00e8re vue du ' + dateLocale(d.maj).replace(' ', ' \u00e0 ') + ' (il y a ' + (h ? h + ' h ' : '') + min + ' min)' + (gp ? ' \u2014 distances depuis le suivant (X=' + gp.x + ' Y=' + gp.y + ' N=' + gp.n + ')' : '');
         if (d.source === 'it') info.textContent = info.textContent.replace('derni\u00e8re vue du', 'vue de l\u2019IT du'); // la vue de l\u2019IT est plus r\u00e9cente que celle de Ma vue
         if (d.age > 86400) { info.className += ' mhx-to-vieux'; info.textContent += ' \u2014 vue ancienne, rouvre \u00ab Ma vue \u00bb'; }
         // seul le bloc « meme affichage que Ma vue » est conserve ; la ligne d'information (date de la vue) passe dedans
@@ -2990,13 +2990,13 @@
         var tip = '';
         if (rest > 0) {
           // heure de la prochaine DLA (heure locale, avec le jour si ce n'est pas aujourd'hui) ; temps restant au survol
-          var d = new Date(Date.now() + rest * 1000), p2 = function (x) { return ('0' + x).slice(-2); };
-          var mn = Math.floor(rest / 60), now = new Date();
-          dt = (e.dla_estimee ? '~' : '') + (d.toDateString() === now.toDateString() ? '' : p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ') + p2(d.getHours()) + 'h' + p2(d.getMinutes());
+          var p2 = function (x) { return ('0' + x).slice(-2); }, pn = parisParts(Date.now()), pd = parisParts(Date.now() + rest * 1000); // heure de Paris
+          var mn = Math.floor(rest / 60);
+          dt = (e.dla_estimee ? '~' : '') + (pd.day === pn.day && pd.month === pn.month ? '' : pd.day + '/' + pd.month + ' ') + pd.hour + 'h' + pd.minute;
           tip = 'Dans ' + Math.floor(mn / 60) + 'h' + p2(mn % 60) + (e.dla_estimee ? ' (estimation)' : '');
           if (e.duree_tour > 0) { // cumul d'apr\u00e8s (approximatif) = prochaine DLA + une dur\u00e9e de tour
-            var c = new Date(Date.now() + (rest + e.duree_tour) * 1000);
-            tip += '\nCumul : ~' + (c.toDateString() === now.toDateString() ? '' : p2(c.getDate()) + '/' + p2(c.getMonth() + 1) + ' ') + p2(c.getHours()) + 'h' + p2(c.getMinutes());
+            var pc = parisParts(Date.now() + (rest + e.duree_tour) * 1000);
+            tip += '\nCumul : ~' + (pc.day === pn.day && pc.month === pn.month ? '' : pc.day + '/' + pc.month + ' ') + pc.hour + 'h' + pc.minute;
           }
         }
         if (dl.textContent !== dt) dl.textContent = dt;
@@ -3418,12 +3418,23 @@
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (j) { if (cb) cb(j || {}); }, function () { if (cb) cb(null); });
   }
-  // dates du serveur (UTC, 'AAAA-MM-JJ HH:MM:SS') affich\u00e9es en heure locale du navigateur, 'JJ/MM HH:MM'
+  // dates du serveur (UTC, 'AAAA-MM-JJ HH:MM:SS') affich\u00e9es en heure de Paris, 'JJ/MM HH:MM'
   function dateLocale(s) {
     var m = /^(\d+)-(\d+)-(\d+)[ T](\d+):(\d+):(\d+)/.exec(String(s || ''));
     if (!m) return String(s || '');
-    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])), z = function (v) { return (v < 10 ? '0' : '') + v; };
-    return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
+    return parisHM(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+  }
+  // Heures de Paris (r\u00e8gle : jamais d'heure UTC, serveur ni navigateur), heure d'\u00e9t\u00e9 comprise
+  function parisParts(ms) {
+    var o = {};
+    new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).forEach(function (q) { o[q.type] = q.value; });
+    return o;
+  }
+  function parisHM(ms) { var q = parisParts(ms); return q.day + '/' + q.month + ' ' + q.hour + ':' + q.minute; }
+  function parisMs(y, mo, d, h, mi, s) { // instant (ms) d'une heure murale de Paris
+    var g = Date.UTC(y, mo - 1, d, h, mi, s || 0), r = g;
+    for (var i = 0; i < 2; i++) { var q = parisParts(r); r = g - (Date.UTC(+q.year, +q.month - 1, +q.day, +q.hour, +q.minute, +q.second) - r); }
+    return r;
   }
   function addChasse() {
     if (!/\/Play_vue2\.php$/.test(location.pathname)) return;
