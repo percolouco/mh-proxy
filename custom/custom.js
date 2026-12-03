@@ -1972,8 +1972,7 @@
       var s = dates.length ? monsterDla(dates, cdm) : null;
       if (!s) return;
       try { var me0 = aggroTroll(), mid0 = (/ai_IDPJ=(\d+)/.exec(location.search) || [])[1]; if (me0 && mid0) { // prochain tour estim\u00e9 transmis au serveur : fin automatique de l'hypnotisme (sans effet si le monstre n'est pas hypnotis\u00e9)
-        var nx = s.minMs; while (nx < Date.now() - 3600000 && s.durMs > 0) nx += s.durMs;
-        mhdPost(HYPNO_URL, 'action=dla&troll=' + me0 + '&monstre=' + mid0 + '&ts=' + Math.round(nx / 1000) + '&src=' + (s.cdm ? 1 : 0), function () {}); } } catch (e) { /* ignore */ }
+        mhdPost(HYPNO_URL, 'action=dla&troll=' + me0 + '&monstre=' + mid0 + '&ts=' + Math.round(s.minMs / 1000) + '&dur=' + Math.round(s.durMs / 1000) + '&src=' + (s.cdm ? 1 : 0), function () {}); } } catch (e) { /* ignore */ }
       MONSTRE_PROCHAIN_TOUR = s.minMs; // pour le plan de finition (fin de la fenetre : le monstre peut rejouer a partir de la)
       tacBox();
       var tr = document.getElementById('mhx-tac-tour'); tr.textContent = '';
@@ -3347,7 +3346,7 @@
           nom.parentNode.insertBefore(pic, nom.nextSibling);
         }
         var proche = h.dla_at && Date.now() > h.dla_at - HYPNO_MARGE;
-        pic.title = 'Hypnotis\u00e9 depuis ' + h.depuis + (h.dla_at ? ' \u2014 prochain tour estim\u00e9 vers ' + new Date(h.dla_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (proche ? ' : il a peut-\u00eatre d\u00e9j\u00e0 r\u00e9activ\u00e9 son tour (marge \u00b1 30 min)' : '') : ' \u2014 jusqu\'\u00e0 son prochain tour');
+        pic.title = 'Hypnotis\u00e9 le ' + h.depuis_fmt + ' (heure de Paris)' + (h.dla_at ? ' \u2014 prochain tour estim\u00e9 vers ' + new Date(h.dla_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (proche ? ' : il a peut-\u00eatre d\u00e9j\u00e0 r\u00e9activ\u00e9 son tour (marge \u00b1 30 min)' : '') : ' \u2014 jusqu\'\u00e0 son prochain tour');
         tr.classList.toggle('mhx-hypno-fin', !!proche);
       });
     };
@@ -3377,7 +3376,7 @@
             var est = ds.length >= 3 ? monsterDla(ds, null) : null;
             if (est && est.durMs > 0) {
               var nx = est.minMs, dep = Date.now() - hyp[id].age * 1000;
-              while (nx < dep && nx < Date.now() + 864e5 * 3) nx += est.durMs;
+              while (nx < dep && nx < Date.now() + 864e5 * 3) nx += est.durMs; // premier tour estim\u00e9 apr\u00e8s l'hypnotisme
               hyp[id].dla_at = nx;
               mhdPost(HYPNO_URL, 'action=dla&troll=' + me + '&monstre=' + id + '&ts=' + Math.round(nx / 1000) + '&src=0', function () {});
               paint();
