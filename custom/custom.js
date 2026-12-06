@@ -1252,8 +1252,18 @@
   }
   // Sortil\u00e8ge Faiblesse Passag\u00e8re : cible, dur\u00e9e, jet de r\u00e9sistance et effet th\u00e9orique -> groupe WhatsApp.
   function parseFaiblesse(txt) {
-    var m = /(?:^|[^A-Za-z\u00c0-\u00ff])(?:une|un|la|le|l\u2019|l')\s?([^()]{1,60}?) \((\d+)\) a \u00e9t\u00e9 influenc\u00e9e? par l'effet du sortil\u00e8ge ?: ?Faiblesse Passag\u00e8re ?, pour une dur\u00e9e de (\d+) tours?/.exec(txt);
+    // Cible : monstre (\u00ab un Gnoll (123) \u00bb) ou Troll (\u00ab Killdray (101587) \u00bb, sans article) ; on ne garde que le nom, pas le texte qui pr\u00e9c\u00e8de
+    var m = /([^()]{1,80}?) \((\d+)\) a \u00e9t\u00e9 influenc\u00e9e? par l'effet du sortil\u00e8ge\s*:\s*Faiblesse Passag\u00e8re\s*, pour une dur\u00e9e de (\d+) tours?/.exec(txt);
     if (!m) return null;
+    var nomBrut = m[1].replace(/\s+/g, ' ');
+    var cut = Math.max(nomBrut.lastIndexOf('. '), nomBrut.lastIndexOf(': '), nomBrut.lastIndexOf('! '), nomBrut.lastIndexOf('? '));
+    if (cut >= 0) nomBrut = nomBrut.slice(cut + 2);
+    nomBrut = nomBrut.replace(/^.*\btexte\s+/i, '');                       // \u00ab \u2026 texte Killdray \u00bb
+    var art = /(?:^|\s)(?:une|un|la|le|l\u2019|l')\s?(?=\S)/gi, ma, dernier = null;
+    while ((ma = art.exec(nomBrut))) dernier = ma;                          // monstre : on garde ce qui suit le dernier article
+    if (dernier) nomBrut = nomBrut.slice(dernier.index + dernier[0].length);
+    nomBrut = nomBrut.trim();
+    if (!nomBrut) return null;
     var apres = txt.slice(m.index + m[0].length);
     var se = /Seuil de R\u00e9sistance de la cible ?: ?(\d+) ?%/.exec(apres), je = /Jet de R\u00e9sistance ?: ?(-?\d+)/.exec(apres);
     var ph = /La cible (.{1,60}?) l.effet du sortil\u00e8ge/.exec(apres);
@@ -1261,7 +1271,7 @@
     if (fin >= 0) bloc = bloc.slice(0, fin);
     var re = /\b([A-Z]{2,5}) ?: ?(-?\d+)/g, x;
     while ((x = re.exec(bloc))) eff.push({ k: x[1], v: parseInt(x[2], 10) });
-    return { type: 'faiblesse', cible: { nom: m[1], id: m[2] }, tours: parseInt(m[3], 10), seuil: se ? parseInt(se[1], 10) : null, jet: je ? parseInt(je[1], 10) : null,
+    return { type: 'faiblesse', cible: { nom: nomBrut, id: m[2] }, tours: parseInt(m[3], 10), seuil: se ? parseInt(se[1], 10) : null, jet: je ? parseInt(je[1], 10) : null,
       plein: !!(ph && /pleinement/.test(ph[1])), reduit: /EFFET R[E\u00c9]DUIT|partiellement|\u00e0 moiti\u00e9/i.test(apres.slice(0, 400)), effets: eff, sig: (je ? je[1] : '') + '|' + m[2] };
   }
   // Compétence Lancer de Potions : potion, cible, jets, effet et durée -> groupe WhatsApp.
