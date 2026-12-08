@@ -124,7 +124,7 @@
       document.addEventListener('keydown', onKey);
       ov.addEventListener('click', function (ev) { if (ev.target === ov) close(); });
       ok.addEventListener('click', function () {
-        var troll = currentTrollId();
+        var troll = playingTrollId();
         if (!troll) { st.textContent = 'Troll connect\u00e9 introuvable.'; return; }
         ok.disabled = true;
         st.textContent = 'Envoi...';
@@ -294,7 +294,7 @@
   var GINFO_KEY = 'mhx-gowap-infos-t';
   function majInfosGowaps(apres, force) {
     if (!/\/TurnStart\.php$/.test(location.pathname) || !document.body) return;
-    var id = document.body.getAttribute('data-idtroll') || currentTrollId();
+    var id = currentTrollId();
     if (!/^\d+$/.test(id || '')) return;
     // 10 s minimum entre deux lectures : evite seulement les doubles chargements
     try { if (!force && Date.now() - parseInt(localStorage.getItem(GINFO_KEY) || '0', 10) < 10000) return; localStorage.setItem(GINFO_KEY, String(Date.now())); } catch (e) { /* stockage indisponible */ }
@@ -346,7 +346,7 @@
   // Page de connexion (TurnStart.php) : encart « Mes gowaps » au-dessus de « Votre Equipement utilisé » (gowaps cochés dans la liste commune)
   function addMesGowaps() {
     if (!/\/TurnStart\.php$/.test(location.pathname) || !document.body) return;
-    var id = document.body.getAttribute('data-idtroll') || currentTrollId();
+    var id = currentTrollId();
     if (!/^\d+$/.test(id || '')) return;
     var titre = null;
     document.querySelectorAll('h3').forEach(function (h) { if (!titre && /Equipement utilis/i.test(h.textContent)) titre = h; });
@@ -453,7 +453,7 @@
   var NOTIF_BM_URL = '/_mhx/api/notif/bonus_malus.php';
   function sendBonusMalus() {
     if (!/\/TurnStart\.php$/.test(location.pathname) || !document.body) return;
-    var id = document.body.getAttribute('data-idtroll') || currentTrollId();
+    var id = playingTrollId();
     if (!/^\d+$/.test(id || '')) return;
     // liste qui suit le titre : h3#BMEncours pour les effets actifs, titre « Pas encore actifs » pour les autres
     var lire = function (titre) {
@@ -821,7 +821,7 @@
     var txt = document.body.textContent.replace(/[\s\u00a0]+/g, ' ');
     var tt = /(?:Comp\u00e9tence|Sortil\u00e8ge) : (.{1,40}?)(?= (?:Vous|Votre)\b)/.exec(txt) || /R\u00e9sultat de l.action : (.{1,40}?)(?= (?:Vous|Votre)\b)/.exec(txt);
     if (!tt || !/jet de \d+ sur [\d+() ]+ ?%/.test(txt)) return;
-    var troll = currentTrollId();
+    var troll = playingTrollId();
     if (!troll) return;
     var degats = 0;
     (txt.match(/inflig\u00e9 (\d+) points? de d\u00e9g\u00e2ts/g) || []).forEach(function (x) { degats = Math.max(degats, parseInt(x.replace(/\D/g, ''), 10)); });
@@ -1053,7 +1053,24 @@
   var NOTIF_PORTAIL_URL = '/_mhx/api/notif/portail_whatsapp.php';
   // Num\u00e9ro du troll connect\u00e9 : data-idtroll de la page, sinon d'un cadre du m\u00eame jeu (menu, vue...) ouvert avec
   // la m\u00eame session. Pas de valeur m\u00e9moris\u00e9e d'une autre session : mieux vaut ne rien envoyer qu'un mauvais nom.
+  // Troll qui JOUE (pas celui utilis\u00e9 pour se connecter : on peut se connecter avec le num\u00e9ro de n'importe quel troll de la maison\u00e9e) :
+  // lien du nom en haut \u00e0 gauche du menu (Play_menu.php), du type .../View/PJView.php?ai_IDPJ=113075. null si le menu est introuvable.
+  function playingTrollId() {
+    var wins = [window, window.parent, window.top];
+    try { for (var i = 0; i < window.top.frames.length; i++) wins.push(window.top.frames[i]); } catch (e) { /* cadres inaccessibles */ }
+    for (var j = 0; j < wins.length; j++) {
+      try {
+        if (!/\/Play_menu\.php$/.test(wins[j].location.pathname)) continue;
+        var a = wins[j].document.querySelector('a[href*="PJView.php?ai_IDPJ="]');
+        var m = a && /ai_IDPJ=(\d+)/.exec(a.getAttribute('href') || '');
+        if (m) return m[1];
+      } catch (e) { /* cadre d'une autre origine */ }
+    }
+    return null;
+  }
+  // Pour l'affichage et les r\u00e9glages : troll qui joue, sinon num\u00e9ro de la page. Les envois WhatsApp utilisent playingTrollId() seul (mieux vaut ne rien envoyer qu'un mauvais nom).
   function currentTrollId() {
+    var pj = playingTrollId(); if (pj) return pj;
     var wins = [window, window.parent, window.top];
     try { for (var i = 0; i < window.top.frames.length; i++) wins.push(window.top.frames[i]); } catch (e) { /* cadres inaccessibles */ }
     for (var j = 0; j < wins.length; j++) {
@@ -1305,7 +1322,7 @@
   function sendLancerNotice() {
     if (!/\/Play_a_ActionResult\.php$/.test(location.pathname) || !document.body) return;
     var txt = document.body.textContent.replace(/[\s\u00a0]+/g, ' ');
-    var fl = parseFlash(txt) || parseHurlement(txt), troll0 = currentTrollId();
+    var fl = parseFlash(txt) || parseHurlement(txt), troll0 = playingTrollId();
     if (fl && troll0) {
       mhdPost(NOTIF_FLASH_URL, 'troll=' + troll0 + '&data=' + encodeURIComponent(JSON.stringify({ sig: fl.sig, effet: fl.effet || 'FA', cibles: fl.cibles })), function (ok) {
         mhdBadge(ok ? (fl.effet === 'HE' ? 'Hurlement' : 'Flash Aveuglant') + ' signal\u00e9 sur WhatsApp' : 'Envoi WhatsApp impossible', !ok);
@@ -1349,7 +1366,7 @@
     }
     var res = parseLancer(txt) || parseAttaque(txt) || parseSortEffet(txt) || parseInsulte(txt) || parseCdm(txt) || parseBaroufle(txt);
     if (res && !res.sig) res.sig = (txt.match(/jet[^:]{0,40}: ?\d+/g) || []).map(function (x) { return x.replace(/\D/g, ''); }).join('|');
-    var troll = currentTrollId();
+    var troll = playingTrollId();
     if (!res || !troll) return;
     // estimation Mountyzilla du monstre touche (lue sur sa page ou dans Ma vue), pour la ligne \u00ab PV restants \u00bb du message
     (res.monstres || []).forEach(function (mo) { var z = /^\d+$/.test(mo.id || '') ? (monsterMzGet(mo.id) || ((pvCache()[mo.id] || {}).mz || null)) : null; if (z) mo.mz = z; });
@@ -1369,7 +1386,7 @@
     var m = new RegExp('Portail de T\u00e9l\u00e9portation \\((\\d+)\\) en X = ' + num + ' \\| Y = ' + num + ' \\| N = ' + num +
       '.*?conduit en : X = ' + num + ' \\| Y = ' + num + ' \\| N = ' + num +
       '.*?Erreur de calcul : X=' + num + ' ?\\| ?Y=' + num + ' ?\\| ?N=' + num).exec(txt);
-    var troll = currentTrollId();
+    var troll = playingTrollId();
     if (!m || !troll) return;
     var k = ['pid', 'x', 'y', 'n', 'dx', 'dy', 'dn', 'ex', 'ey', 'en'];
     var body = 'troll=' + troll + k.map(function (key, i) { return '&' + key + '=' + encodeURIComponent(m[i + 1].replace(/^\+/, '')); }).join('');
