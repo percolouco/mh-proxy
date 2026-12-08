@@ -291,6 +291,46 @@
         cb(res);
       }).catch(function () { cb(c ? c.e : null); });
   }
+  // Page de connexion (TurnStart.php) : encart ROUGE quand un familier arrive dans ses 10 derniers PV (il perd 1 PV par DLA et ne doit pas en mourir :
+  // le rentrer dans sa lampe). Lecture seule : simple GET de la page Equipement > Suivants (comme pour « Mes gowaps »), rien n'est soumis dans le jeu.
+  var FAMILIER_PV_ALERTE = 10;
+  function addAlerteFamiliers() {
+    if (!/\/TurnStart\.php$/.test(location.pathname) || !document.body) return;
+    var titre = null;
+    document.querySelectorAll('h3').forEach(function (h) { if (!titre && /Equipement utilis/i.test(h.textContent)) titre = h; });
+    if (!titre) return;
+    var lire = function () {
+      fetch('/mountyhall/MH_Play/Play_e_follo.php?type=F', { credentials: 'same-origin', referrerPolicy: 'no-referrer' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(function (b) {
+          var doc = new DOMParser().parseFromString(new TextDecoder('iso-8859-1').decode(b), 'text/html'), faibles = [];
+          doc.querySelectorAll('.monstre-entete h3[data-json]').forEach(function (h3) {
+            var j = null;
+            try { j = JSON.parse(h3.getAttribute('data-json')); } catch (e) { return; }
+            var nom = h3.textContent.replace(/[\s\u00a0]+/g, ' ').trim(), pv = j ? parseInt(j.pv, 10) : NaN;
+            if (!j || !/Familier/i.test(nom) || isNaN(pv) || pv > FAMILIER_PV_ALERTE) return;
+            faibles.push({ nom: nom, pv: pv, pvmax: parseInt(j.pvmax, 10) || 0 });
+          });
+          var ancien = document.getElementById('mhx-familier-alerte');
+          if (ancien) ancien.remove();
+          if (!faibles.length) return;
+          var box = document.createElement('div');
+          box.id = 'mhx-familier-alerte';
+          var h = document.createElement('div');
+          h.textContent = '\u26a0 FAMILIER EN DANGER : derniers PV, \u00e0 rentrer dans la lampe';
+          box.appendChild(h);
+          faibles.forEach(function (f) {
+            var l = document.createElement('div');
+            l.textContent = f.nom + ' : ' + f.pv + (f.pvmax ? ' / ' + f.pvmax : '') + ' PV (il perd 1 PV par DLA)';
+            box.appendChild(l);
+          });
+          titre.parentNode.insertBefore(box, titre);
+        })
+        .catch(function () { /* silencieux : on reessaiera au prochain passage */ });
+    };
+    lire();
+    setInterval(lire, 10 * 60000);
+  }
   var GINFO_KEY = 'mhx-gowap-infos-t';
   function majInfosGowaps(apres, force) {
     if (!/\/TurnStart\.php$/.test(location.pathname) || !document.body) return;
@@ -4220,6 +4260,7 @@
       ['suivants_hors_vue', 'Picto \u00ab hors de la vue du troll \u00bb sur les suivants (page Suivants)'],
       ['suivants_immo', 'Alerte immobilis\u00e9 / surcharg\u00e9 sur chaque suivant (page Suivants)'],
       ['turnstart_surcharge', 'Alerte gowap surcharg\u00e9 / immobilis\u00e9 (page de connexion)'],
+      ['turnstart_familiers', 'Alerte rouge quand un familier a 10 PV ou moins (page de connexion)'],
       ['ordres_dla', 'PA et DLA estim\u00e9s sur les ordres de d\u00e9placement (page Ordres)'],
       ['transbahuter_gowaps', 'Couleur et poids port\u00e9 des gowaps (page Transbahuter)'],
       ['ordres_tresors', 'Liste des tr\u00e9sors et \u00ab Aller chercher \u00bb (page Ordres des gowaps)'],
@@ -4389,7 +4430,7 @@
     setTimeout(tente, 2500); // le jeu charge les tableaux apres l'ouverture de la page
   }
 
-  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
+  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
   function init() { try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } featLoad(demarrer); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

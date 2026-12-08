@@ -194,6 +194,7 @@ tr.mhx-gw-rose-row > td { background: #ffb3d9 !important; background-image: none
 #VUE_lieux tr.mhx-sortie-ko td { background: var(--mhx-ko) !important; background-image: none !important; }
 .mhx-sortie-lib { font-weight: bold; }
 /* alertes (sortie de TP inconnue, gowap surchargé) : même style */
+#mhx-familier-alerte { margin: 8px 0; padding: 8px 12px; border: 3px solid #b00020; border-radius: 7px; background: #ffd6d9; color: #7a0010; font: bold 13px var(--mhx-police); }
 #mhx-tp-alerte { margin: 8px 0; padding: 6px 10px; border: 2px solid var(--mhx-alerte); border-radius: 7px; background: var(--mhx-ko); color: #7a0010; font: bold 12px var(--mhx-police); }
 
 /* Nom reel d'un tresor identifie (vue) */
