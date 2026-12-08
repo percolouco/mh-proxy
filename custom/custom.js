@@ -862,7 +862,7 @@
     var tt = /(?:Comp\u00e9tence|Sortil\u00e8ge) : (.{1,40}?)(?= (?:Vous|Votre)\b)/.exec(txt) || /R\u00e9sultat de l.action : (.{1,40}?)(?= (?:Vous|Votre)\b)/.exec(txt);
     if (!tt || !/jet de \d+ sur [\d+() ]+ ?%/.test(txt)) return;
     var troll = playingTrollId();
-    if (!troll) return;
+    if (!troll) { mhdBadge('Troll introuvable : action non comptabilis\u00e9e', true); return; }
     var degats = 0;
     (txt.match(/inflig\u00e9 (\d+) points? de d\u00e9g\u00e2ts/g) || []).forEach(function (x) { degats = Math.max(degats, parseInt(x.replace(/\D/g, ''), 10)); });
     var cible = /(?:attaqu\u00e9|lanc\u00e9|saisir) (?:une|un|la|le|l\u2019|l')?\s?(.+?) \(\d+\)/.exec(txt);
@@ -1100,8 +1100,10 @@
     try { for (var i = 0; i < window.top.frames.length; i++) wins.push(window.top.frames[i]); } catch (e) { /* cadres inaccessibles */ }
     for (var j = 0; j < wins.length; j++) {
       try {
-        if (!/\/Play_menu\.php$/.test(wins[j].location.pathname)) continue;
-        var a = wins[j].document.querySelector('a[href*="PJView.php?ai_IDPJ="]');
+        var d = wins[j].document;
+        var sp = d.querySelector('nav.interface #id[data-id], menu #id[data-id]'); // Play.php : <span id="id" data-id="113075">
+        if (sp && /^\d+$/.test(sp.getAttribute('data-id') || '')) return sp.getAttribute('data-id');
+        var a = d.querySelector('nav.interface a[href*="PJView.php?ai_IDPJ="], menu a[href*="PJView.php?ai_IDPJ="]');
         var m = a && /ai_IDPJ=(\d+)/.exec(a.getAttribute('href') || '');
         if (m) return m[1];
       } catch (e) { /* cadre d'une autre origine */ }
@@ -1370,6 +1372,7 @@
     if (!/\/Play_a_ActionResult\.php$/.test(location.pathname) || !document.body) return;
     var txt = document.body.textContent.replace(/[\s\u00a0]+/g, ' ');
     var fl = parseFlash(txt) || parseHurlement(txt), troll0 = playingTrollId();
+    if (fl && !troll0) mhdBadge('Flash/Hurlement : troll introuvable, rien envoy\u00e9 sur WhatsApp', true);
     if (fl && troll0) {
       mhdPost(NOTIF_FLASH_URL, 'troll=' + troll0 + '&data=' + encodeURIComponent(JSON.stringify({ sig: fl.sig, effet: fl.effet || 'FA', cibles: fl.cibles })), function (ok) {
         mhdBadge(ok ? (fl.effet === 'HE' ? 'Hurlement' : 'Flash Aveuglant') + ' signal\u00e9 sur WhatsApp' : 'Envoi WhatsApp impossible', !ok);
@@ -1435,7 +1438,8 @@
       '.*?conduit en : X = ' + num + ' \\| Y = ' + num + ' \\| N = ' + num +
       '.*?Erreur de calcul : X=' + num + ' ?\\| ?Y=' + num + ' ?\\| ?N=' + num).exec(txt);
     var troll = playingTrollId();
-    if (!m || !troll) return;
+    if (!m) return;
+    if (!troll) { mhdBadge('Portail : troll introuvable, rien envoy\u00e9 sur WhatsApp', true); return; }
     var k = ['pid', 'x', 'y', 'n', 'dx', 'dy', 'dn', 'ex', 'ey', 'en'];
     var body = 'troll=' + troll + k.map(function (key, i) { return '&' + key + '=' + encodeURIComponent(m[i + 1].replace(/^\+/, '')); }).join('');
     mhdPost(NOTIF_PORTAIL_URL, body, function (ok) {
