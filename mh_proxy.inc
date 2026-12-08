@@ -22,7 +22,8 @@ proxy_set_header Referer $http_referer;
 proxy_set_header Origin "";
 
 # Redirections et cookies ramenés sur ce domaine
-proxy_redirect ~^https?://(games|www)\.mountyhall\.com(.*)$ $scheme://$host$2;
+proxy_redirect ~^https?://games\.mountyhall\.com(.*)$ $scheme://$host$1;
+proxy_redirect ~^https?://www\.mountyhall\.com(.*)$ https://mh2.forum.nas.percolouco.com$1; # accueil / forum MH : via le proxy du forum
 proxy_cookie_domain games.mountyhall.com $host;
 # Cookie de session MH protégé : illisible par JavaScript (HttpOnly), HTTPS uniquement, pas d'envoi intersite
 proxy_cookie_flags PHPSESSID httponly secure samesite=lax;
@@ -32,6 +33,9 @@ sub_filter_once off;
 sub_filter_types text/html;
 sub_filter 'https://games.mountyhall.com' '';
 sub_filter 'http://games.mountyhall.com' '';
+# Liens vers l'accueil / le forum MH (bandeau du haut...) -> proxy du forum
+sub_filter 'https://www.mountyhall.com' 'https://mh2.forum.nas.percolouco.com';
+sub_filter 'http://www.mountyhall.com' 'https://mh2.forum.nas.percolouco.com';
 sub_filter '</head>' '<link rel="stylesheet" href="/_mhx/custom.css"><script src="/_mhx/custom.js"></script></head>';
 
 proxy_read_timeout 60s;
