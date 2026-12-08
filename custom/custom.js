@@ -1106,6 +1106,13 @@
         if (m) return m[1];
       } catch (e) { /* cadre d'une autre origine */ }
     }
+    // menu introuvable : on relit le data-idtroll de la page (ou d'un cadre du m\u00eame jeu), comme avant
+    for (var k = 0; k < wins.length; k++) {
+      try {
+        var id = wins[k].document.body.getAttribute('data-idtroll');
+        if (/^\d+$/.test(id || '')) return id;
+      } catch (e) { /* cadre d'une autre origine */ }
+    }
     return null;
   }
   // Pour l'affichage et les r\u00e9glages : troll qui joue, sinon num\u00e9ro de la page. Les envois WhatsApp utilisent playingTrollId() seul (mieux vaut ne rien envoyer qu'un mauvais nom).
@@ -1407,7 +1414,8 @@
     var res = parseLancer(txt) || parseAttaque(txt) || parseSortEffet(txt) || parseInsulte(txt) || parseCdm(txt) || parseBaroufle(txt);
     if (res && !res.sig) res.sig = (txt.match(/jet[^:]{0,40}: ?\d+/g) || []).map(function (x) { return x.replace(/\D/g, ''); }).join('|');
     var troll = playingTrollId();
-    if (!res || !troll) return;
+    if (!res) return;
+    if (!troll) { mhdBadge('Action : troll introuvable, rien envoy\u00e9 sur WhatsApp', true); return; }
     // estimation Mountyzilla du monstre touche (lue sur sa page ou dans Ma vue), pour la ligne \u00ab PV restants \u00bb du message
     (res.monstres || []).forEach(function (mo) { var z = /^\d+$/.test(mo.id || '') ? (monsterMzGet(mo.id) || ((pvCache()[mo.id] || {}).mz || null)) : null; if (z) mo.mz = z; });
     mhdPost(NOTIF_LANCER_URL, 'troll=' + troll + '&data=' + encodeURIComponent(JSON.stringify(res)), function (ok) {
