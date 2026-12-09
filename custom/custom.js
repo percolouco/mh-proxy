@@ -2678,7 +2678,7 @@
     var res = el('div', 'mhx-fin-res');
     var planBox = document.getElementById('mhx-tac-plan');
     var btn = document.getElementById('mhx-tac-btn');
-    var TAC = { data: null, ideal: true, sel: {}, cur: [] }; // plan \u00ab parfait \u00bb par d\u00e9faut (sorts r\u00e9ussis, jamais r\u00e9sist\u00e9s)
+    var TAC = { data: null, ideal: true, sel: {}, cur: [], envoi: {} }; // envoi : cartes cochées pour WhatsApp (rien n'est envoy\u00e9 sans choix) // plan \u00ab parfait \u00bb par d\u00e9faut (sorts r\u00e9ussis, jamais r\u00e9sist\u00e9s)
     var court = function (t) { return t.replace(/^Vampirisme/, 'Vampi.').replace(/^Coup de Butoir/, 'CDB').replace(/^Projectile Magique/, 'PM').replace(/^Acc\u00e9l\u00e9ration du M\u00e9tabolisme \(\u2248 (\d+) PV sacrifi\u00e9s\)/, 'AM (\u2248 $1 PV)'); };
     var pc = function (x) { return Math.round(x * 100) + ' %'; };
     var degTxt = function (o, avecH) { var d = avecH && o.deg_h ? o.deg_h : o.deg; return d ? ' \u2248' + d : ''; }; // avecH : l'Hypnotisme fait partie de la s\u00e9lection -> d\u00e9g\u00e2ts moyens calcul\u00e9s avec l'esquive r\u00e9duite (deg_h, en plan parfait : critiques)
@@ -2696,9 +2696,19 @@
           pied.appendChild(el('b', null, pc(c.p_kill) + ' de chances')); pied.appendChild(el('span', 'mhx-dep', ' (' + c.degats_attendus + ' dgts attendus)'));
         }, function () { pied.style.opacity = ''; });
     };
+    var majBtnWa = function () {
+      var w = document.getElementById('mhx-tac-wa'); if (!w || w.disabled) return;
+      var n = TAC.cur.filter(function (x) { return TAC.envoi[x.cle]; }).length;
+      w.textContent = '\ud83d\udcf2 WhatsApp' + (n ? ' (' + n + ' plan' + (n > 1 ? 's' : '') + ')' : ''); w.style.opacity = n ? '' : '.6';
+    };
     var dessineCarte = function (cls, titre, pl, cle) {
       var st = TAC.sel[cle]; if (!st) st = TAC.sel[cle] = pl.sel.slice();
-      var carte = el('div', 'mhx-carte ' + cls); carte.appendChild(el('div', 'mhx-carte-t', titre));
+      var carte = el('div', 'mhx-carte ' + cls); var ct = el('div', 'mhx-carte-t', titre); carte.appendChild(ct);
+      // case « Envoyer » : seuls les plans coch\u00e9s partent sur WhatsApp (par d\u00e9faut seulement le plan principal, cl\u00e9 se terminant par \u00ab m \u00bb)
+      if (TAC.envoi[cle] === undefined) TAC.envoi[cle] = /m$/.test(cle);
+      var lenv = el('label', 'mhx-dep'); lenv.style.cssText = 'float:right;cursor:pointer;font-weight:normal'; var cenv = el('input'); cenv.type = 'checkbox'; cenv.checked = !!TAC.envoi[cle];
+      cenv.addEventListener('change', function () { TAC.envoi[cle] = cenv.checked; majBtnWa(); });
+      lenv.appendChild(cenv); lenv.appendChild(document.createTextNode(' Envoyer sur WhatsApp')); ct.insertBefore(lenv, ct.firstChild);
       var corps = el('div'); carte.appendChild(corps);
       var pied = el('div', 'mhx-carte-pied'); pied.appendChild(document.createTextNode('\ud83c\udfaf ')); pied.appendChild(el('b', null, pc(pl.p_kill) + ' de chances')); pied.appendChild(el('span', 'mhx-dep', ' (' + pl.degats_attendus + ' dgts attendus)'));
       var opt = {}; pl.options.forEach(function (o) { opt[o.i] = o; });
@@ -2757,6 +2767,7 @@
       (pf.notes || []).forEach(function (n) { var d = el('div', 'mhx-carte mhx-c-orange'); d.appendChild(el('div', 'mhx-carte-t', '\u26a0\ufe0f')); d.appendChild(el('div', 'mhx-carte-l', n)); planBox.appendChild(d); });
       planBox.appendChild(el('div', 'mhx-tac-note', '*Simulation sur PV max' + (TAC.ideal ? ' \u2014 sorts toujours r\u00e9ussis, jamais r\u00e9sist\u00e9s ; critiques seuls avec Hypnotisme ou si plus de 60 % de chances de critique' : '')));
       if (pf.plan) document.getElementById('mhx-tac-wa').style.display = '';
+      majBtnWa();
     };
     var calcule = function () {
       btn.disabled = true; res.textContent = 'Calcul en cours...'; planBox.textContent = '';
@@ -2783,17 +2794,19 @@
     btn.addEventListener('click', calcule);
     var wa = document.getElementById('mhx-tac-wa');
     wa.addEventListener('click', function () {
-      if (!window.confirm('Envoyer le plan de finition dans le groupe WhatsApp ?')) return;
+      var choisis = TAC.cur.filter(function (x) { return TAC.envoi[x.cle]; });
+      if (!choisis.length) { wa.textContent = '\u26a0\ufe0f Coche d\u2019abord un plan \u00e0 envoyer'; setTimeout(majBtnWa, 3000); return; }
+      if (!window.confirm('Envoyer ' + (choisis.length > 1 ? 'ces ' + choisis.length + ' plans' : 'ce plan') + ' dans le groupe WhatsApp ?\n\n' + choisis.map(function (x) { return '\u2022 ' + x.titre; }).join('\n'))) return;
       var tid = currentTrollId(), z = monsterMzRead() || monsterMzGet(id);
       if (!tid) { try { tid = localStorage.getItem('mhx-troll'); } catch (e) { tid = null; } }
       if (!/^\d+$/.test(tid || '')) tid = null;
-      if (!tid) { wa.textContent = '\u26a0\ufe0f Troll inconnu : ouvre ta page Profil ou Ma vue puis reviens'; setTimeout(function () { wa.textContent = '\ud83d\udcf2 WhatsApp'; }, 6000); return; }
+      if (!tid) { wa.textContent = '\u26a0\ufe0f Troll inconnu : ouvre ta page Profil ou Ma vue puis reviens'; setTimeout(majBtnWa, 6000); return; }
       wa.disabled = true; wa.textContent = 'Envoi...';
-      var body = 'troll=' + encodeURIComponent(tid) + '&id=' + encodeURIComponent(id) + (MONSTRE_PROCHAIN_TOUR ? '&fin_ms=' + Math.round(MONSTRE_PROCHAIN_TOUR) : '') + (z ? '&mz=' + encodeURIComponent(JSON.stringify(z)) : '') + (TAC.cur.length ? '&ideal=' + (TAC.ideal ? 1 : 0) + '&custom=' + encodeURIComponent(JSON.stringify(TAC.cur.map(function (c) { return { t: c.t, sel: c.sel, ideal: TAC.ideal }; }))) : '');
+      var body = 'troll=' + encodeURIComponent(tid) + '&id=' + encodeURIComponent(id) + (MONSTRE_PROCHAIN_TOUR ? '&fin_ms=' + Math.round(MONSTRE_PROCHAIN_TOUR) : '') + (z ? '&mz=' + encodeURIComponent(JSON.stringify(z)) : '') + ('&ideal=' + (TAC.ideal ? 1 : 0) + '&custom=' + encodeURIComponent(JSON.stringify(choisis.map(function (c) { return { t: c.t, sel: c.sel, ideal: TAC.ideal }; }))));
       fetch(PLAN_WA_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body, referrerPolicy: 'no-referrer' })
         .then(function (r) { return r.json().catch(function () { return {}; }); })
-        .then(function (r) { wa.textContent = r && r.sent ? '\u2705 Envoy\u00e9' : '\u26a0\ufe0f ' + ((r && r.error) || '\u00e9chec'); setTimeout(function () { wa.disabled = false; wa.textContent = '\ud83d\udcf2 WhatsApp'; }, 4000); })
-        .catch(function () { wa.textContent = '\u26a0\ufe0f \u00e9chec'; setTimeout(function () { wa.disabled = false; wa.textContent = '\ud83d\udcf2 WhatsApp'; }, 4000); });
+        .then(function (r) { wa.textContent = r && r.sent ? '\u2705 Envoy\u00e9' : '\u26a0\ufe0f ' + ((r && r.error) || '\u00e9chec'); setTimeout(function () { wa.disabled = false; majBtnWa(); }, 4000); })
+        .catch(function () { wa.textContent = '\u26a0\ufe0f \u00e9chec'; setTimeout(function () { wa.disabled = false; majBtnWa(); }, 4000); });
     });
     box.appendChild(res);
     // calcul automatique à l'ouverture, dès que l'estimation Mountyzilla et le tour du monstre sont lus (6 s au plus)
