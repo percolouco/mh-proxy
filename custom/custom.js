@@ -1201,6 +1201,8 @@
     var es = /(?:jet d'Esquive|jet de r\u00e9flexe) de votre adversaire est de : ?(\d+)/i.exec(txt);
     if (es && parseInt(es[1], 10) > 0) mon.esquive = parseInt(es[1], 10);
     if (pv) mon.pv = parseInt(pv[1], 10);
+    var ven = /Venin Virulent de (\d+) PV pour (?:ses|les|ces|\w+) (\d+) (?:prochains? )?tours?/.exec(txt); // malus PV sur les prochains tours
+    if (ven) { mon.venin = parseInt(ven[1], 10); mon.venin_tours = parseInt(ven[2], 10); }
     if (px) mon.px = parseInt(px[1], 10);
     var jets = (txt.match(/(?:Votre jet d'Attaque|Le jet (?:d'Esquive|de r\u00e9flexe) de votre adversaire|Jet de R\u00e9sistance) (?:est de )?: ?-?\d+/g) || []).map(function (x) { return x.replace(/\D/g, ''); }).join('|');
     var tt = /(?:Comp\u00e9tence|Sortil\u00e8ge) : (.{1,40}?)(?= (?:Vous|Votre)\b)/.exec(txt) || /R\u00e9sultat de l.action : (.{1,40}?)(?= (?:Vous|Votre)\b)/.exec(txt); // titre de l'\u00e9cran : \u00ab Sortil\u00e8ge : Vampirisme \u00bb
@@ -3766,6 +3768,7 @@
         var dd = e.detail || {}, ss = esc(dd.nom || e.sujet) + ' de ' + etre(e.actor_nom, e.actor_id) + (e.target_id ? ' sur ' + etre(e.target_nom, e.target_id) : '');
         var im = [];
         if (dd.pv_perdus != null) im.push('-' + dd.pv_perdus + 'PV'); else if (e.degats != null) im.push('-' + e.degats + 'PV');
+        if (dd.venin != null) im.push('venin virulent -' + dd.venin + 'PV' + (dd.venin_tours ? ' (' + dd.venin_tours + 'T)' : ''));
         if (dd.soin != null) im.push('soin +' + dd.soin);
         if (dd.vie != null && dd.vie > 0) im.push('(reste ' + dd.vie + 'PV)');
         if (im.length) ss += ' : ' + im.join(' ');
@@ -3787,6 +3790,7 @@
       if (vie !== null && vie > 0) imp.push('(reste ' + vie + 'PV)');
       if (d.capa_desc || d.capa_effet) imp.push('(' + esc((d.capa_desc ? d.capa_desc + ' ; ' : '') + (d.capa_effet || '') + (d.capa_tour != null ? ' pour ' + d.capa_tour + 'T' : '')) + ')');
       if (d.fatigue != null) imp.push('fatigue +' + d.fatigue);
+      if (d.venin != null) imp.push('venin virulent -' + d.venin + 'PV' + (d.venin_tours ? ' (' + d.venin_tours + 'T)' : ''));
       if (imp.length) s += ' : ' + imp.join(' ');
       var ip = /interpos\S* par (?:une?\s+)?(.+?) \((\d+)\)/.exec(e.sujet || ''); if (ip) s += ' <i>(interpos\u00e9 : ' + etre(ip[1], ip[2]) + ')</i>';
       var car = [];
