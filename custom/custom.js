@@ -748,7 +748,7 @@
   var PREFS_VUE_URL = '/_mhx/api/notif/prefs_vue.php';
   var VUE_RE = /\/Play_vue2\.php$/;
   function vueTrollId() {
-    var id = document.body && document.body.getAttribute('data-idtroll');
+    var id = playingTrollId(); // troll qui joue (pas le num\u00e9ro de connexion)
     return /^\d+$/.test(id || '') ? id : null;
   }
   function vueLocal(nom) {
@@ -1095,6 +1095,7 @@
   // la m\u00eame session. Pas de valeur m\u00e9moris\u00e9e d'une autre session : mieux vaut ne rien envoyer qu'un mauvais nom.
   // Troll qui JOUE (pas celui utilis\u00e9 pour se connecter : on peut se connecter avec le num\u00e9ro de n'importe quel troll de la maison\u00e9e) :
   // lien du nom en haut \u00e0 gauche du menu (Play_menu.php), du type .../View/PJView.php?ai_IDPJ=113075. null si le menu est introuvable.
+  var TROLLS_GROUPE = { 'perco': '95681', 'taotd': '101586', 'free': '101617', 'killdray': '101587', 'telekom': '113075', 'flak flak': '113379', 'minitel': '113620' }; // m\u00eames trolls que mh_gate.js
   function playingTrollId() {
     var wins = [window, window.parent, window.top];
     try { for (var i = 0; i < window.top.frames.length; i++) wins.push(window.top.frames[i]); } catch (e) { /* cadres inaccessibles */ }
@@ -1106,6 +1107,14 @@
         var a = d.querySelector('nav.interface a[href*="PJView.php?ai_IDPJ="], menu a[href*="PJView.php?ai_IDPJ="]');
         var m = a && /ai_IDPJ=(\d+)/.exec(a.getAttribute('href') || '');
         if (m) return m[1];
+      } catch (e) { /* cadre d'une autre origine */ }
+    }
+    // page d'accueil (TurnStart.php), sans menu : titre \u00ab Bienvenue, TeleKom, sur La Terre des Tr\u00f5lls \u00bb -> troll du groupe de ce nom
+    for (var h = 0; h < wins.length; h++) {
+      try {
+        var t = wins[h].document.getElementById('MHTitreH2');
+        var nm = t && /Bienvenue, (.+?), sur /.exec(t.textContent.replace(/\s+/g, ' '));
+        if (nm && TROLLS_GROUPE[nm[1].trim().toLowerCase()]) return TROLLS_GROUPE[nm[1].trim().toLowerCase()];
       } catch (e) { /* cadre d'une autre origine */ }
     }
     // menu introuvable : on relit le data-idtroll de la page (ou d'un cadre du m\u00eame jeu), comme avant
@@ -1928,8 +1937,8 @@
   // Début de tour (TurnStart.php) : envoie la ligne « troll » du tableau et son numéro.
   function sendTrollInfo() {
     if (!/\/TurnStart\.php$/.test(location.pathname)) return;
-    var id = document.body && document.body.getAttribute('data-idtroll');
-    if (!id) return;
+    var id = playingTrollId(); // troll qui joue : sur la page d'accueil, d\u00e9duit du titre \u00ab Bienvenue, Nom, sur \u2026 \u00bb (le num\u00e9ro de connexion peut \u00eatre celui d'un autre troll de la maison\u00e9e)
+    if (!id) { mhdBadge('Profil : troll introuvable, rien enregistr\u00e9', true); return; }
     var tr = null;
     var tbodies = document.querySelectorAll('tbody');
     for (var i = 0; i < tbodies.length && !tr; i++) {
@@ -2592,7 +2601,7 @@
     mhdPost(AGGRO_URL, corps, function () {});
   }
   function aggroTroll() {
-    var me = (document.body && document.body.getAttribute('data-idtroll')) || currentTrollId();
+    var me = playingTrollId() || (document.body && document.body.getAttribute('data-idtroll')) || currentTrollId();
     try { // page ouverte hors du jeu (pas de cadre) : troll m\u00e9moris\u00e9 lors d'une visite pr\u00e9c\u00e9dente
       if (/^\d+$/.test(me || '')) localStorage.setItem('mhx-troll', me);
       else me = localStorage.getItem('mhx-troll');
