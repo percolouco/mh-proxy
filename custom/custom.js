@@ -1201,6 +1201,8 @@
     var es = /(?:jet d'Esquive|jet de r\u00e9flexe) de votre adversaire est de : ?(\d+)/i.exec(txt);
     if (es && parseInt(es[1], 10) > 0) mon.esquive = parseInt(es[1], 10);
     if (pv) mon.pv = parseInt(pv[1], 10);
+    var sr = /Seuil de R\u00e9sistance[^:]{0,30}: ?(\d+) ?%/.exec(txt), jr = /Jet de R\u00e9sistance ?: ?(\d+)/.exec(txt); // sortil\u00e8ge : seuil et jet de r\u00e9sistance de la cible
+    if (sr) { mon.seuil = parseInt(sr[1], 10); if (jr) mon.jet_res = parseInt(jr[1], 10); }
     var ven = /Venin Virulent de (\d+) PV pour (?:(?:ses|les|ces) (\d+) prochains? tours?|(?:son|le|ce) prochain tour)/.exec(txt); // malus PV sur les prochains tours
     if (ven) { mon.venin = parseInt(ven[1], 10); mon.venin_tours = ven[2] ? parseInt(ven[2], 10) : 1; }
     if (px) mon.px = parseInt(px[1], 10);
