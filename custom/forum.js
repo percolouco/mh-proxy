@@ -55,5 +55,9 @@
     appel(corps('&action=statut'), function (j) { etat(!!(j && j.suivi)); });
   }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
+  // Option "Suivi du forum MH" (page Options du jeu, cle forum_suivi) : si le troll l'a desactivee, rien n'est ajoute a la page.
+  // Sans reponse du serveur, la fonction reste active (comme dans le jeu).
+  function lancer() { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer(); }
+  fetch('/_mhx/api/forum/option', { referrerPolicy: 'no-referrer' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    .then(function (j) { if (j && Array.isArray(j.desactivees) && j.desactivees.indexOf('forum_suivi') !== -1) return; lancer(); });
 })();

@@ -131,6 +131,9 @@ function forumValide(c) {
 // $mhx_forum_ok : "1" si le cookie du forum est valide
 function forumOk(r) { return forumValide(r.variables.cookie_mhx_forum) ? '1' : ''; }
 
+// $mhx_forum_troll : numéro du troll du cookie forum valide (sert à lire ses options), sinon ""
+function forumTroll(r) { var v = forumValide(r.variables.cookie_mhx_forum); return v ? v.troll : ''; }
+
 // $mhx_forum_set : en-tête Set-Cookie à poser (badge valide et cookie du forum absent ou proche de l'expiration), sinon ""
 function forumPose(r) {
     var troll = badgeTroll(r);
@@ -149,4 +152,4 @@ function cookieMh(r) {
     return c.split(/;\s*/).filter(function (x) { return x && x.indexOf('mhx_badge=') !== 0 && x.indexOf('mhx_forum=') !== 0; }).join('; ');
 }
 
-export default { login, badgeFilter, badgeTroll, apiKey, cookieMh, forumOk, forumPose };
+export default { login, badgeFilter, badgeTroll, apiKey, cookieMh, forumOk, forumPose, forumTroll };

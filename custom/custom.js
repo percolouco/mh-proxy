@@ -4307,7 +4307,7 @@
       ['ordres_parcours', 'Parcours de r\u00e9colte : r\u00e9partir les tr\u00e9sors entre mes gowaps, filtre \u00ab Personne sur la case \u00bb (page Ordres)'],
       ['ordres_parcours_partage', 'Parcours de r\u00e9colte partag\u00e9 avec le groupe : boutons \u00ab \u2192 ordres \u00bb, \u00ab Tout envoyer \u00bb et r\u00e9initialisation (page Ordres)'],
       ['commandes', 'Commandes d\u2019enchantement : synchro et couleurs des composants'],
-      ['forum_suivi', 'Suivi du forum MH : bouton \ud83d\udd14 Forum, r\u00e9ponses re\u00e7ues sur les sujets suivis par le groupe']
+      ['forum_suivi', 'Suivi du forum MH : bouton \ud83d\udd14 Forum dans le jeu, bouton Suivre ce sujet sur le forum, r\u00e9ponses re\u00e7ues sur les sujets suivis par le groupe']
     ]],
     ['Menu', [
       ['menu_it', 'Bouton \u00ab IT \u00bb'],
