@@ -316,3 +316,8 @@ tr.mhx-cible > td { background: var(--mhx-cible) !important; background-image: n
 #mhx-forum .mhx-forum-url { flex: 1; min-width: 0; font-size: 11px; }
 #mhx-forum .mhx-forum-msg { color: #8b0000; min-height: 4px; font-size: 11px; }
 #mhx-forum .mhx-forum-note { color: #888; font-size: 10px; margin-top: 2px; }
+#mhx-forum .mhx-forum-tout-l { text-align: right; font-size: 11px; margin-top: 2px; }
+#mhx-forum .mhx-forum-mo { color: #333; font-size: 11px; font-style: italic; }
+#mhx-forum .mhx-forum-tag { font-size: 10px; color: #555; border: 1px solid #bbb; border-radius: 3px; padding: 0 3px; }
+#mhx-forum .mhx-forum-nb { color: #8b0000; margin-left: auto; padding-left: 6px; }
+#mhx-forum .mhx-forum-su { align-items: baseline; }
