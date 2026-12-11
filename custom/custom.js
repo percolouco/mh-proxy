@@ -4477,7 +4477,7 @@
   // depuis le forum (cloche, ou automatiquement quand on y poste) ou en collant un lien dans ce panneau.
   var FORUM_URL = '/_mhx/api/notif/forum_alertes.php', FORUM_KEY = 'mhx-forum';
   function addForumAlertes() {
-    if (window.self !== window.top || document.getElementById('mhx-forum')) return;
+    if ((window.self !== window.top && window.name !== 'Contenu') || !document.body || document.body.tagName !== 'BODY' || document.getElementById('mhx-forum')) return; // pages seules, ou cadre "Contenu" de Play.php (le haut est un jeu de cadres sans corps)
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var box = document.createElement('div'); box.id = 'mhx-forum';
     box.innerHTML = '<button type="button" class="mhx-forum-btn" title="Suivi du forum MH">\ud83d\udd14 Forum</button><div class="mhx-forum-panel" style="display:none"></div>';
@@ -4495,19 +4495,18 @@
       btn.textContent = '\ud83d\udd14 Forum' + (n ? ' (' + n + ')' : '');
       btn.className = 'mhx-forum-btn' + (n ? ' mhx-forum-new' : '');
       if (!ouvert) return;
-      var h = '<div class="mhx-forum-titre">Forum MH <a href="#" class="mhx-forum-x">\u00d7</a></div>';
+      var h = '<table class="mh_tdborder mhx-forum-tb" cellspacing="1" cellpadding="4" width="100%"><tr><td class="mh_tdtitre"><span class="mhx-forum-h">\ud83d\udd14 Forum MH</span><a href="#" class="mhx-forum-x" title="Fermer">\u00d7</a></td></tr>';
       if (donnees && donnees.alertes.length) {
-        h += '<div class="mhx-forum-sec">R\u00e9ponses re\u00e7ues <a href="#" class="mhx-forum-tout">tout marquer comme lu</a></div>';
+        h += '<tr><td class="mh_tdtitre">R\u00e9ponses re\u00e7ues <a href="#" class="mhx-forum-tout">[tout marquer comme lu]</a></td></tr>';
         donnees.alertes.forEach(function (a) {
-          h += '<div class="mhx-forum-al"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> sur \u00ab ' + esc(a.titre || 'sujet') + ' \u00bb</a><div class="mhx-forum-ex">' + esc(a.extrait) + '</div></div>';
+          h += '<tr><td class="mh_tdpage mhx-forum-al"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> sur \u00ab ' + esc(a.titre || 'sujet') + ' \u00bb</a><div class="mhx-forum-ex">' + esc(a.extrait) + '</div></td></tr>';
         });
-      } else h += '<div class="mhx-forum-vide">Aucune r\u00e9ponse en attente.</div>';
-      h += '<div class="mhx-forum-sec">Sujets suivis (' + (donnees ? donnees.sujets.length : 0) + ')</div>';
+      } else h += '<tr><td class="mh_tdpage mhx-forum-vide">Aucune r\u00e9ponse en attente.</td></tr>';
+      h += '<tr><td class="mh_tdtitre">Sujets suivis (' + (donnees ? donnees.sujets.length : 0) + ')</td></tr>';
       (donnees ? donnees.sujets : []).forEach(function (s) {
-        h += '<div class="mhx-forum-su"><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.titre || ('Sujet ' + s.topic_id)) + '</a> <a href="#" class="mhx-forum-ret" data-f="' + s.forum_id + '" data-t="' + s.topic_id + '" title="Ne plus suivre">\u00d7</a></div>';
+        h += '<tr><td class="mh_tdpage mhx-forum-su"><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.titre || ('Sujet ' + s.topic_id)) + '</a> <a href="#" class="mhx-forum-ret" data-f="' + s.forum_id + '" data-t="' + s.topic_id + '" title="Ne plus suivre">[\u00d7]</a></td></tr>';
       });
-      h += '<div class="mhx-forum-add"><input type="text" placeholder="Coller le lien d\u2019un sujet du forum" class="mhx-forum-url"><button type="button" class="mhx-forum-ok">Suivre</button></div><div class="mhx-forum-msg"></div>';
-      h += '<div class="mhx-forum-note">Relev\u00e9 du forum toutes les 3 h. Seules les r\u00e9ponses de personnes hors du groupe d\u00e9clenchent une alerte.</div>';
+      h += '<tr><td class="mh_tdpage"><div class="mhx-forum-add"><input type="text" placeholder="Coller le lien d\u2019un sujet du forum" class="mhx-forum-url"><input type="button" value="Suivre" class="mhx-forum-ok"></div><div class="mhx-forum-msg"></div><div class="mhx-forum-note">Relev\u00e9 du forum toutes les 3 h. Seules les r\u00e9ponses de personnes hors du groupe d\u00e9clenchent une alerte.</div></td></tr></table>';
       panel.innerHTML = h;
       panel.style.display = 'block';
     };
