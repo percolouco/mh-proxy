@@ -112,9 +112,41 @@ function badgeTroll(r) {
 function apiKey(r) { return process.env.MHX_API_KEY || ''; }
 
 // En-tête Cookie transmis à MH : celui du navigateur, sans le badge du proxy
-function cookieMh(r) {
-    var c = r.headersIn['Cookie'] || '';
-    return c.split(/;\s*/).filter(function (x) { return x && x.indexOf('mhx_badge=') !== 0; }).join('; ');
+// --- Relais forum (mh2.forum...) : réservé aux trolls du groupe déjà identifiés sur le proxy du jeu ---
+// Cookie mhx_forum = troll.expiration.HMAC("forum." + troll + "." + expiration), posé sur les pages du jeu (domaine parent,
+// HttpOnly, Secure) pour un badge valide ; le relais forum le vérifie (forumOk) et ne le transmet jamais à MH (cookieMh).
+var FORUM_JOURS = 7;
+
+function forumValide(c) {
+    var m = /^(\d+)\.(\d+)\.([A-Za-z0-9_-]+)$/.exec(c || '');
+    if (!m || !secret() || !TROLLS.hasOwnProperty(m[1])) return null;
+    if (parseInt(m[2], 10) < Date.now() / 1000) return null;
+    var attendu = signer('forum.' + m[1] + '.' + m[2]);
+    if (attendu.length !== m[3].length) return null;
+    var diff = 0;
+    for (var i = 0; i < attendu.length; i++) diff |= attendu.charCodeAt(i) ^ m[3].charCodeAt(i);
+    return diff === 0 ? { troll: m[1], exp: parseInt(m[2], 10) } : null;
 }
 
-export default { login, badgeFilter, badgeTroll, apiKey, cookieMh };
+// $mhx_forum_ok : "1" si le cookie du forum est valide
+function forumOk(r) { return forumValide(r.variables.cookie_mhx_forum) ? '1' : ''; }
+
+// $mhx_forum_set : en-tête Set-Cookie à poser (badge valide et cookie du forum absent ou proche de l'expiration), sinon ""
+function forumPose(r) {
+    var troll = badgeTroll(r);
+    if (!troll) return '';
+    var v = forumValide(r.variables.cookie_mhx_forum);
+    var maintenant = Math.floor(Date.now() / 1000);
+    if (v && v.troll === troll && v.exp - maintenant > 3 * 86400) return '';
+    var exp = maintenant + FORUM_JOURS * 86400;
+    var donnee = troll + '.' + exp;
+    return 'mhx_forum=' + donnee + '.' + signer('forum.' + donnee) + '; Domain=nas.percolouco.com; Path=/; Max-Age=' +
+        (FORUM_JOURS * 86400) + '; HttpOnly; Secure; SameSite=Lax';
+}
+
+function cookieMh(r) {
+    var c = r.headersIn['Cookie'] || '';
+    return c.split(/;\s*/).filter(function (x) { return x && x.indexOf('mhx_badge=') !== 0 && x.indexOf('mhx_forum=') !== 0; }).join('; ');
+}
+
+export default { login, badgeFilter, badgeTroll, apiKey, cookieMh, forumOk, forumPose };

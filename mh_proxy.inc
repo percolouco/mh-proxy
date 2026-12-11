@@ -13,6 +13,8 @@ proxy_set_header X-Forwarded-Host "";
 proxy_set_header X-Forwarded-Port "";
 proxy_set_header X-Forwarded-Proto "";
 proxy_set_header X-Forwarded-Server "";
+# Cookie d'acces au relais forum (vide : rien n'est ajoute)
+add_header Set-Cookie $mhx_forum_set always;
 # Le badge du proxy reste entre le navigateur et le proxy
 proxy_set_header Cookie $mhx_cookie_mh;
 # Pages non compressées pour pouvoir y injecter la surcouche
