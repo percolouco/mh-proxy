@@ -4306,7 +4306,8 @@
       ['ordres_tresors', 'Liste des tr\u00e9sors et \u00ab Aller chercher \u00bb (page Ordres des gowaps)'],
       ['ordres_parcours', 'Parcours de r\u00e9colte : r\u00e9partir les tr\u00e9sors entre mes gowaps, filtre \u00ab Personne sur la case \u00bb (page Ordres)'],
       ['ordres_parcours_partage', 'Parcours de r\u00e9colte partag\u00e9 avec le groupe : boutons \u00ab \u2192 ordres \u00bb, \u00ab Tout envoyer \u00bb et r\u00e9initialisation (page Ordres)'],
-      ['commandes', 'Commandes d\u2019enchantement : synchro et couleurs des composants']
+      ['commandes', 'Commandes d\u2019enchantement : synchro et couleurs des composants'],
+      ['forum_suivi', 'Suivi du forum MH : bouton \ud83d\udd14 Forum, r\u00e9ponses re\u00e7ues sur les sujets suivis par le groupe']
     ]],
     ['Menu', [
       ['menu_it', 'Bouton \u00ab IT \u00bb'],
@@ -4470,7 +4471,66 @@
     setTimeout(tente, 2500); // le jeu charge les tableaux apres l'ouverture de la page
   }
 
-  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
+
+  // ===== Suivi du forum MH : bandeau des reponses recues sur les sujets suivis par le groupe (lecture seule) =====
+  // Le serveur releve les sujets suivis toutes les 3 h ; une alerte = un message d'une personne exterieure au groupe. Les sujets se suivent
+  // depuis le forum (cloche, ou automatiquement quand on y poste) ou en collant un lien dans ce panneau.
+  var FORUM_URL = '/_mhx/api/notif/forum_alertes.php', FORUM_KEY = 'mhx-forum';
+  function addForumAlertes() {
+    if (window.self !== window.top || document.getElementById('mhx-forum')) return;
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var box = document.createElement('div'); box.id = 'mhx-forum';
+    box.innerHTML = '<button type="button" class="mhx-forum-btn" title="Suivi du forum MH">\ud83d\udd14 Forum</button><div class="mhx-forum-panel" style="display:none"></div>';
+    document.body.appendChild(box);
+    var btn = box.querySelector('.mhx-forum-btn'), panel = box.querySelector('.mhx-forum-panel'), donnees = null, ouvert = false;
+    var appel = function (corps, cb) {
+      var opt = corps ? { method: 'POST', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: corps } : { referrerPolicy: 'no-referrer' };
+      fetch(FORUM_URL, opt).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
+        if (j && j.ok) { donnees = j; try { localStorage.setItem(FORUM_KEY, JSON.stringify({ t: Date.now(), d: j })); } catch (e) { /* ignore */ } rendre(); }
+        if (cb) cb(j);
+      });
+    };
+    var rendre = function () {
+      var n = donnees ? donnees.n : 0;
+      btn.textContent = '\ud83d\udd14 Forum' + (n ? ' (' + n + ')' : '');
+      btn.className = 'mhx-forum-btn' + (n ? ' mhx-forum-new' : '');
+      if (!ouvert) return;
+      var h = '<div class="mhx-forum-titre">Forum MH <a href="#" class="mhx-forum-x">\u00d7</a></div>';
+      if (donnees && donnees.alertes.length) {
+        h += '<div class="mhx-forum-sec">R\u00e9ponses re\u00e7ues <a href="#" class="mhx-forum-tout">tout marquer comme lu</a></div>';
+        donnees.alertes.forEach(function (a) {
+          h += '<div class="mhx-forum-al"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> sur \u00ab ' + esc(a.titre || 'sujet') + ' \u00bb</a><div class="mhx-forum-ex">' + esc(a.extrait) + '</div></div>';
+        });
+      } else h += '<div class="mhx-forum-vide">Aucune r\u00e9ponse en attente.</div>';
+      h += '<div class="mhx-forum-sec">Sujets suivis (' + (donnees ? donnees.sujets.length : 0) + ')</div>';
+      (donnees ? donnees.sujets : []).forEach(function (s) {
+        h += '<div class="mhx-forum-su"><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.titre || ('Sujet ' + s.topic_id)) + '</a> <a href="#" class="mhx-forum-ret" data-f="' + s.forum_id + '" data-t="' + s.topic_id + '" title="Ne plus suivre">\u00d7</a></div>';
+      });
+      h += '<div class="mhx-forum-add"><input type="text" placeholder="Coller le lien d\u2019un sujet du forum" class="mhx-forum-url"><button type="button" class="mhx-forum-ok">Suivre</button></div><div class="mhx-forum-msg"></div>';
+      h += '<div class="mhx-forum-note">Relev\u00e9 du forum toutes les 3 h. Seules les r\u00e9ponses de personnes hors du groupe d\u00e9clenchent une alerte.</div>';
+      panel.innerHTML = h;
+      panel.style.display = 'block';
+    };
+    btn.addEventListener('click', function () { ouvert = !ouvert; if (!ouvert) panel.style.display = 'none'; else { rendre(); appel(null); } });
+    panel.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.classList.contains('mhx-forum-x')) { e.preventDefault(); ouvert = false; panel.style.display = 'none'; return; }
+      if (t.classList.contains('mhx-forum-tout')) { e.preventDefault(); appel('action=lu&tout=1'); return; }
+      if (t.classList.contains('mhx-forum-ret')) { e.preventDefault(); if (confirm('Ne plus suivre ce sujet ?')) appel('action=retirer&forum_id=' + t.getAttribute('data-f') + '&topic_id=' + t.getAttribute('data-t')); return; }
+      var al = t.closest ? t.closest('.mhx-forum-al a') : null;
+      if (al) { appel('action=lu&ids=' + al.getAttribute('data-id')); return; }
+      if (t.classList.contains('mhx-forum-ok')) {
+        var v = panel.querySelector('.mhx-forum-url').value.trim(), msg = panel.querySelector('.mhx-forum-msg');
+        if (!v) return;
+        msg.textContent = 'V\u00e9rification\u2026';
+        appel('action=ajouter&url=' + encodeURIComponent(v), function (j) { if (j && j.ok) return; var m = panel.querySelector('.mhx-forum-msg'); if (m) m.textContent = (j && j.erreur) || 'Impossible pour le moment.'; });
+      }
+    });
+    try { var c = JSON.parse(localStorage.getItem(FORUM_KEY) || 'null'); if (c && c.d) { donnees = c.d; rendre(); if (Date.now() - c.t < 300000) return; } } catch (e) { /* ignore */ }
+    appel(null);
+  }
+
+  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
   function init() { try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } featLoad(demarrer); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
