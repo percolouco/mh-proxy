@@ -4478,6 +4478,9 @@
   var FORUM_URL = '/_mhx/api/notif/forum_alertes.php', FORUM_KEY = 'mhx-forum';
   function addForumAlertes() {
     if ((window.self !== window.top && window.name !== 'Contenu') || !document.body || document.body.tagName !== 'BODY' || document.getElementById('mhx-forum')) return; // pages seules, ou cadre "Contenu" de Play.php (le haut est un jeu de cadres sans corps)
+    // Jamais sur les pages de connexion ni sans troll identifi\u00e9 (session expir\u00e9e) ; le troll peut mettre un instant \u00e0 appara\u00eetre dans Play.php
+    if (/\/(PlayStart2|index|LostPwd|ChangeEmail|Logout)\.php$|^\/(mountyhall\/?)?$/.test(location.pathname)) return;
+    if (!currentTrollId()) { addForumAlertes.essais = (addForumAlertes.essais || 0) + 1; if (addForumAlertes.essais < 12) setTimeout(addForumAlertes, 500); return; }
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var box = document.createElement('div'); box.id = 'mhx-forum';
     box.innerHTML = '<button type="button" class="mhx-forum-btn" title="Suivi du forum MH">\ud83d\udd14 Forum</button><div class="mhx-forum-panel" style="display:none"></div>';
