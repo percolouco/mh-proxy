@@ -4495,7 +4495,7 @@
       btn.textContent = '\ud83d\udd14 Forum' + (n ? ' (' + n + ')' : '');
       btn.className = 'mhx-forum-btn' + (n ? ' mhx-forum-new' : '');
       if (!ouvert) return;
-      var TYPES = [['reponse_equipe', 'R\u00e9ponses \u00e0 nos annonces'], ['recherche_equipe', 'Matos recherch\u00e9 par l\u2019\u00e9quipe'], ['recherche_externe', 'Recherch\u00e9 par d\u2019autres : on l\u2019a peut-\u00eatre'], ['reponse_suivi', 'R\u00e9ponses sur les sujets suivis']];
+      var TYPES = [['souhait', 'Souhaits trouv\u00e9s en vente (haute priorit\u00e9)'], ['reponse_equipe', 'R\u00e9ponses \u00e0 nos annonces'], ['recherche_equipe', 'Matos recherch\u00e9 par l\u2019\u00e9quipe'], ['recherche_externe', 'Recherch\u00e9 par d\u2019autres : on l\u2019a peut-\u00eatre'], ['reponse_suivi', 'R\u00e9ponses sur les sujets suivis']];
       var TAG = { vente: 'Vente', achat: 'Achat' };
       var h = '<div class="mhx-forum-head"><b>\ud83d\udd14 Forum MH</b><a href="#" class="mhx-forum-x" title="Fermer">\u00d7</a></div>';
       var als = donnees ? donnees.alertes : [];
