@@ -321,3 +321,6 @@ tr.mhx-cible > td { background: var(--mhx-cible) !important; background-image: n
 #mhx-forum .mhx-forum-tag { font-size: 10px; color: #555; border: 1px solid #bbb; border-radius: 3px; padding: 0 3px; }
 #mhx-forum .mhx-forum-nb { color: #8b0000; margin-left: auto; padding-left: 6px; }
 #mhx-forum .mhx-forum-su { align-items: baseline; }
+
+#mhx-forum .mhx-forum-ec { display: inline-block; margin-top: 2px; font-size: 10px; color: #777; text-decoration: underline; cursor: pointer; }
+#mhx-forum .mhx-forum-ec:hover { color: #8b0000; }

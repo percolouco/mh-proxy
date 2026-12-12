@@ -4509,7 +4509,7 @@
           if (!l.length) return;
           h += '<div class="mhx-forum-sec">' + ty[1] + ' (' + l.length + ')</div>';
           l.forEach(function (a) {
-            h += '<div class="mhx-forum-al"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> \u00b7 ' + esc(a.titre || 'sujet') + '</a>' + (a.motif ? '<div class="mhx-forum-mo">' + esc(a.motif) + '</div>' : '') + '<div class="mhx-forum-ex">' + esc(a.extrait) + '</div></div>';
+            h += '<div class="mhx-forum-al"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> \u00b7 ' + esc(a.titre || 'sujet') + '</a>' + (a.motif ? '<div class="mhx-forum-mo">' + esc(a.motif) + '</div>' : '') + '<div class="mhx-forum-ex">' + esc(a.extrait) + '</div><a href="#" class="mhx-forum-ec" data-f="' + a.forum_id + '" data-t="' + a.topic_id + '" title="Rien d\u2019int\u00e9ressant : ne plus remonter ce sujet (pour tout le monde)">\u00e9carter ce sujet</a></div>';
           });
         });
       } else h += '<div class="mhx-forum-vide">Aucune r\u00e9ponse en attente.</div>';
@@ -4527,6 +4527,7 @@
       if (t.classList.contains('mhx-forum-x')) { e.preventDefault(); ouvert = false; panel.style.display = 'none'; return; }
       if (t.classList.contains('mhx-forum-tout')) { e.preventDefault(); appel('action=lu&tout=1'); return; }
       if (t.classList.contains('mhx-forum-ret')) { e.preventDefault(); if (confirm('Ne plus suivre ce sujet ?')) appel('action=retirer&forum_id=' + t.getAttribute('data-f') + '&topic_id=' + t.getAttribute('data-t')); return; }
+      if (t.classList.contains('mhx-forum-ec')) { e.preventDefault(); if (confirm('\u00c9carter ce sujet ? Il ne sera plus remont\u00e9 (cloche et correspondances), pour toute l\u2019\u00e9quipe.')) appel('action=ecarter&forum_id=' + t.getAttribute('data-f') + '&topic_id=' + t.getAttribute('data-t')); return; }
       var al = t.closest ? t.closest('.mhx-forum-al a') : null;
       if (al) { appel('action=lu&ids=' + al.getAttribute('data-id')); return; }
       if (t.classList.contains('mhx-forum-ok')) {
