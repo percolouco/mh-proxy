@@ -152,4 +152,34 @@ function cookieMh(r) {
     return c.split(/;\s*/).filter(function (x) { return x && x.indexOf('mhx_badge=') !== 0 && x.indexOf('mhx_forum=') !== 0; }).join('; ');
 }
 
-export default { login, badgeFilter, badgeTroll, apiKey, cookieMh, forumOk, forumPose, forumTroll };
+
+// --- Porte vers le site mh (bouton « IT » du menu) ---
+// /_mhx/go?r=<page>&p=<troll qui joue> : le badge (vérifié ici) donne le troll de connexion ; le troll qui joue (lu par le navigateur dans
+// la page) n'est retenu que s'il est de la même maisonnée, sinon on garde celui du badge. On renvoie vers le site avec un jeton signé, à usage
+// unique, valable 60 s (clé dérivée de MHX_API_KEY), que entree_proxy.php vérifie avant de basculer la session du site. Jamais de mot de passe.
+var MAISONS = [['101617', '113075', '113620']];     // trolls d'une même personne (identique à includes/acces_api.php du site)
+var ROUTES = { tactique: 1, souhaits: 1, vue2d: 1 };   // pages du site accessibles par cette porte (liste fermée, côté site aussi)
+
+function unique(v) { return (typeof v === 'string') ? v : ''; }
+
+function entree(r) {
+    var troll = r.variables.mhx_troll;
+    var cle = process.env.MHX_API_KEY || '';
+    if (!troll || !cle || r.method !== 'GET') { refuser(r); return; }
+    var route = unique(r.args.r);
+    if (!ROUTES.hasOwnProperty(route)) { refuser(r); return; }
+    var permis = [troll];
+    for (var i = 0; i < MAISONS.length; i++) if (MAISONS[i].indexOf(troll) !== -1) permis = MAISONS[i];
+    var joue = unique(r.args.p);
+    if (!/^\d{1,9}$/.test(joue) || permis.indexOf(joue) === -1) joue = troll;
+    var exp = Math.floor(Date.now() / 1000) + 60;
+    var nonce = (r.variables.request_id || '').slice(0, 24);   // identifiant unique de la requête (nginx) : sert seulement à rendre le jeton à usage unique
+    if (!/^[0-9a-f]{24}$/.test(nonce)) { refuser(r); return; }
+    var donnee = joue + '.' + exp + '.' + nonce + '.' + route;
+    var cleSite = crypto.createHmac('sha256', cle).update('entree-site').digest('hex');
+    var sig = crypto.createHmac('sha256', cleSite).update(donnee).digest('hex');
+    r.headersOut['Cache-Control'] = 'no-store';
+    r.headersOut['Referrer-Policy'] = 'no-referrer';
+    r.return(302, 'https://mh.percolouco.com/entree_proxy.php?t=' + donnee + '.' + sig);
+}
+export default { entree, login, badgeFilter, badgeTroll, apiKey, cookieMh, forumOk, forumPose, forumTroll };
