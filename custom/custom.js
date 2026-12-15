@@ -11,10 +11,7 @@
     var vue = document.querySelector('menu a.interface-vue');
     if (!vue || document.querySelector('a.interface-it')) return;
     var a = document.createElement('a');
-    // Passe par la porte du proxy (/_mhx/go) : le site bascule sur le troll qui joue (jeton signé, voir mh_gate.js)
-    a.href = '/_mhx/go?r=tactique';
-    var majTroll = function () { var p = playingTrollId(); a.href = '/_mhx/go?r=tactique' + (p ? '&p=' + encodeURIComponent(p) : ''); };
-    a.addEventListener('mousedown', majTroll); a.addEventListener('focus', majTroll); a.addEventListener('click', majTroll);
+    a.href = 'https://mh.percolouco.com/tactique/tactique.php';
     a.className = 'interface-it';
     a.textContent = 'IT';
     var br = vue.nextElementSibling; // le <br> qui suit \u00ab Ma vue \u00bb
