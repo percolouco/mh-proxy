@@ -1037,6 +1037,16 @@
     var title = document.createElement('b');
     title.textContent = 'Gowaps en couleur (liste commune)';
     box.appendChild(title);
+    // l\u00e9gende des couleurs, en haut \u00e0 droite
+    var leg = document.createElement('span');
+    leg.className = 'mhx-gwlegende';
+    [['vert', 'porteurs'], ['rouge', 'ramasseurs'], ['jaune', 'familiers'], ['orange', 'en croissance'], ['violet', 'golems']].forEach(function (e) {
+      var li = document.createElement('span');
+      li.textContent = e[1];
+      li.style.background = PERK_COLORS[e[0]];
+      leg.appendChild(li);
+    });
+    box.appendChild(leg);
     var save = function (body) { perksCall(body, function (l) { if (l) { colorFollowers(l); addGowapPanel(l); } }); };
     var select = function (current) {
       var sel = document.createElement('select');
@@ -1084,16 +1094,6 @@
       if (/^\d{1,10}$/.test(inp.value.trim())) save('action=set&id=' + inp.value.trim() + '&color=' + sel.value);
     };
     add.appendChild(inp); add.appendChild(sel); add.appendChild(btn);
-    // l\u00e9gende des couleurs, \u00e0 droite de la ligne d'ajout
-    var leg = document.createElement('span');
-    leg.className = 'mhx-gwlegende';
-    [['vert', 'porteurs'], ['rouge', 'ramasseurs'], ['jaune', 'familiers'], ['orange', 'en croissance'], ['violet', 'golems']].forEach(function (e) {
-      var li = document.createElement('span');
-      li.textContent = e[1];
-      li.style.background = PERK_COLORS[e[0]];
-      leg.appendChild(li);
-    });
-    add.appendChild(leg);
     box.appendChild(add);
   }
 
