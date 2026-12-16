@@ -48,6 +48,8 @@ a.interface-it::after {
 #mhx-gowaps { margin: 15px; padding: 8px; }
 #mhx-gowaps div { margin-top: 4px; }
 #mhx-gowaps span { padding: 1px 6px; border-radius: 3px; }
+#mhx-gowaps .mhx-gwlegende { float: right; padding: 0; }
+#mhx-gowaps .mhx-gwlegende span { margin-left: 6px; }
 .mhx-dla { font-size: 0.9em; }
 .mhx-dla-soon { color: #b36b00; font-weight: bold; }
 .mhx-dla-past { color: #b00020; font-weight: bold; }
