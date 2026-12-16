@@ -1126,6 +1126,15 @@
     }
     return null;
   }
+  // Troll nommé dans le titre « Bienvenue, X, sur … » de la page affichée (ou null)
+  function titreTrollId() {
+    try {
+      var t = document.getElementById('MHTitreH2');
+      var nm = t && /Bienvenue, (.+?), sur /.exec(t.textContent.replace(/\s+/g, ' '));
+      if (nm && TROLLS_GROUPE[nm[1].trim().toLowerCase()]) return TROLLS_GROUPE[nm[1].trim().toLowerCase()];
+    } catch (e) { /* titre illisible */ }
+    return null;
+  }
   // Pour l'affichage et les r\u00e9glages : troll qui joue, sinon num\u00e9ro de la page. Les envois WhatsApp utilisent playingTrollId() seul (mieux vaut ne rien envoyer qu'un mauvais nom).
   function currentTrollId() {
     var pj = playingTrollId(); if (pj) return pj;
@@ -1937,7 +1946,8 @@
   // Début de tour (TurnStart.php) : envoie la ligne « troll » du tableau et son numéro.
   function sendTrollInfo() {
     if (!/\/TurnStart\.php$/.test(location.pathname)) return;
-    var id = playingTrollId(); // troll qui joue : sur la page d'accueil, d\u00e9duit du titre \u00ab Bienvenue, Nom, sur \u2026 \u00bb (le num\u00e9ro de connexion peut \u00eatre celui d'un autre troll de la maison\u00e9e)
+    // Page d'accueil : le titre « Bienvenue, X » désigne le troll dont la page affiche les données ; le menu de gauche peut encore montrer le troll précédent (connexion via la Maison)
+    var id = titreTrollId() || playingTrollId(); // troll qui joue : sur la page d'accueil, d\u00e9duit du titre \u00ab Bienvenue, Nom, sur \u2026 \u00bb (le num\u00e9ro de connexion peut \u00eatre celui d'un autre troll de la maison\u00e9e)
     if (!id) { mhdBadge('Profil : troll introuvable, rien enregistr\u00e9', true); return; }
     var tr = null;
     var tbodies = document.querySelectorAll('tbody');
