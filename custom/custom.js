@@ -1135,6 +1135,47 @@
     } catch (e) { /* titre illisible */ }
     return null;
   }
+  // [TEST TEMPORAIRE] Page \u00ab Ma maisonn\u00e9e \u00bb : uniquement des console.log \u00ab [test maisonn\u00e9e] - \u2026 \u00bb (rien n'est envoy\u00e9, rien n'est modifi\u00e9).
+  // Au clic sur un \u00ab Se connecter \u00bb, on lit \u00ab Mon profil \u00bb pour savoir quel troll est en cours AVANT la bascule ; sur la page d'accueil suivante, on compare.
+  var MAISON_TEST = '[test maisonn\u00e9e] - ';
+  var MAISON_KEY = 'mhx_maison_test';
+  function maisonProfilId(done) {
+    fetch('Play_profil.php', { credentials: 'same-origin', referrerPolicy: 'no-referrer' }).then(function (r) { return r.text(); }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var cand = [];
+      var sp = doc.querySelector('#id[data-id]'); if (sp) cand.push('span#id=' + sp.getAttribute('data-id'));
+      doc.querySelectorAll('a[href*="PJView.php?ai_IDPJ="]').forEach(function (a) { var m = /ai_IDPJ=(\d+)/.exec(a.getAttribute('href') || ''); if (m && cand.indexOf('PJView=' + m[1]) < 0) cand.push('PJView=' + m[1]); });
+      var txt = (doc.body ? doc.body.textContent : '').replace(/\s+/g, ' ');
+      var m2 = /N[o\u00b0]\s*:?\s*(\d{4,7})/.exec(txt) || /\((\d{4,7})\)/.exec(txt); if (m2) cand.push('texte=' + m2[1]);
+      done(cand);
+    }, function (e) { done(['erreur lecture Mon profil : ' + e]); });
+  }
+  function maisonTest() {
+    if (/\/Play_maisonnee\.php$/.test(location.pathname)) {
+      var lignes = [];
+      document.querySelectorAll('tr').forEach(function (tr) {
+        var td = tr.querySelector('td'); var id = td && /^\s*(\d{4,7})\s*$/.exec(td.textContent);
+        if (id) lignes.push(id[1] + (/\[Actif\]/.test(tr.textContent) ? ' [Actif]' : '') + (/\[Courant\]/.test(tr.textContent) ? ' [Courant]' : ''));
+      });
+      console.log(MAISON_TEST + 'page Ma maisonn\u00e9e lue : ' + lignes.join(' ; '));
+      maisonProfilId(function (c) { console.log(MAISON_TEST + 'Mon profil indique (avant tout clic) : ' + c.join(' | ')); });
+      document.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('input[type=submit],button,a') : null;
+        var lib = b ? ((b.value || '') + ' ' + (b.textContent || '')) : '';
+        if (!b || !/Se connecter/i.test(lib)) return;
+        var tr = b.closest('tr'), td = tr && tr.querySelector('td'), cible = td ? td.textContent.trim() : '?';
+        console.log(MAISON_TEST + 'clic \u00ab Se connecter \u00bb sur le troll ' + cible + ' ; troll en cours (menu) : ' + playingTrollId());
+        try { sessionStorage.setItem(MAISON_KEY, JSON.stringify({ cible: cible, t: Date.now() })); } catch (e) { /* ignore */ }
+        maisonProfilId(function (c) { console.log(MAISON_TEST + 'Mon profil au moment du clic : ' + c.join(' | ')); });
+      }, true);
+    } else if (/\/TurnStart\.php$/.test(location.pathname)) {
+      var o = null; try { o = JSON.parse(sessionStorage.getItem(MAISON_KEY) || 'null'); sessionStorage.removeItem(MAISON_KEY); } catch (e) { /* ignore */ }
+      if (o && Date.now() - o.t < 120000) {
+        console.log(MAISON_TEST + 'apr\u00e8s la bascule : troll vis\u00e9 au clic = ' + o.cible + ' ; titre de la page = ' + titreTrollId() + ' ; menu de gauche = ' + playingTrollId() + ' ; ' + (String(titreTrollId()) === String(o.cible) ? 'le titre correspond' : 'le titre NE correspond PAS'));
+        maisonProfilId(function (c) { console.log(MAISON_TEST + 'Mon profil apr\u00e8s la bascule : ' + c.join(' | ')); });
+      }
+    }
+  }
   // Pour l'affichage et les r\u00e9glages : troll qui joue, sinon num\u00e9ro de la page. Les envois WhatsApp utilisent playingTrollId() seul (mieux vaut ne rien envoyer qu'un mauvais nom).
   function currentTrollId() {
     var pj = playingTrollId(); if (pj) return pj;
@@ -4551,7 +4592,7 @@
     appel(null);
   }
 
-  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
+  function demarrer() { try { maisonTest(); } catch (e) { /* test temporaire */ } addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
   function init() { try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } featLoad(demarrer); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
