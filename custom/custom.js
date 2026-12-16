@@ -3400,7 +3400,7 @@
         if (isNaN(x + y + n)) return;
         var tp = trouveTp(x, y, n);
         if (tp) { // arriv\u00e9e d'un TP du groupe : ligne verte
-          tr.classList.add('mhx-sortie-ok'); tr.classList.remove('mhx-sortie-ko');
+          tr.classList.remove('mhx-sortie-ko'); // plus de vert sur la sortie : le vert va sur le dernier TP fait (ref la plus haute)
           if (!nom.querySelector('.mhx-sortie-lib')) {
             var l = document.createElement('span'); l.className = 'mhx-sortie-lib'; l.textContent = ' \u2014 Sortie de TP fait par le groupe';
             l.title = 'Portail n\u00b0' + (Object.keys(map).filter(function (k) { return map[k] === tp; })[0] || '?') + ' cr\u00e9\u00e9 par le troll ' + tp.troll + ' il y a ' + age(tp);
@@ -3417,6 +3417,16 @@
           nom.appendChild(r);
         }
       });
+      // vert sur le dernier TP du groupe visible dans la liste (reference la plus haute)
+      var dernierTp = null, dernierRef = -1;
+      document.querySelectorAll('#VUE_lieux tbody tr').forEach(function (tr) {
+        tr.classList.remove('mhx-sortie-ok');
+        var ref = tr.querySelector('td.ref'), nom = ref && ref.nextElementSibling;
+        if (!ref || !nom || !/^Portail de T/i.test(nom.textContent.replace(/[\s\u00a0]+/g, ' ').trim())) return;
+        var rid = parseInt(ref.textContent, 10);
+        if (map[ref.textContent.trim()] && rid > dernierRef) { dernierRef = rid; dernierTp = tr; }
+      });
+      if (dernierTp && feat('vue_portails_sorties')) dernierTp.classList.add('mhx-sortie-ok');
       var troll = currentTrollId();
       if (troll) { try { localStorage.setItem('mhx-tp-alerte-' + troll, JSON.stringify({ t: Date.now(), l: inconnus })); } catch (e) { /* stockage indisponible */ } }
     };
