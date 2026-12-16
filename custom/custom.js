@@ -1097,6 +1097,8 @@
   // lien du nom en haut \u00e0 gauche du menu (Play_menu.php), du type .../View/PJView.php?ai_IDPJ=113075. null si le menu est introuvable.
   var TROLLS_GROUPE = { 'perco': '95681', 'taotd': '101586', 'free': '101617', 'killdray': '101587', 'telekom': '113075', 'flak flak': '113379', 'minitel': '113620' }; // m\u00eames trolls que mh_gate.js
   function playingTrollId() {
+    // Page d'accueil (TurnStart.php) : le titre \u00ab Bienvenue, X \u00bb est le troll de la page ; le menu de gauche peut encore montrer le troll d'avant (bascule via la Maison). Valid\u00e9 par le test [test maisonn\u00e9e].
+    if (/\/TurnStart\.php$/.test(location.pathname)) { var tt = titreTrollId(); if (tt) return tt; }
     var wins = [window, window.parent, window.top];
     try { for (var i = 0; i < window.top.frames.length; i++) wins.push(window.top.frames[i]); } catch (e) { /* cadres inaccessibles */ }
     for (var j = 0; j < wins.length; j++) {
