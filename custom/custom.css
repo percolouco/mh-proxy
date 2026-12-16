@@ -326,3 +326,15 @@ tr.mhx-cible > td { background: var(--mhx-cible) !important; background-image: n
 
 #mhx-forum .mhx-forum-ec { display: inline-block; margin-top: 2px; font-size: 10px; color: #777; text-decoration: underline; cursor: pointer; }
 #mhx-forum .mhx-forum-ec:hover { color: #8b0000; }
+
+/* Refonte page Refresh (TurnStart.php) */
+.mhx-ts-cache { display: none !important; }
+#mhx-mesgowaps .mhx-mg-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; align-items: start; }
+#mhx-mesgowaps .mhx-mg a { color: inherit; text-decoration: none; }
+#mhx-mesgowaps .mhx-mg a:hover { text-decoration: underline; }
+.mhx-ts-action { margin: 6px 0 10px; padding: 6px 10px; border: 2px solid var(--mhx-alerte); border-radius: 4px; background: rgba(255, 255, 255, .35); font-size: 12px; }
+.mhx-ts-action div { margin-top: 3px; padding: 1px 6px; border-radius: 3px; }
+.mhx-ts-action a { color: inherit; font-weight: bold; }
+.mhx-ts-rouge, .mhx-ts-familier { background: rgba(218, 11, 11, 0.45); }
+.mhx-ts-orange { background: rgba(218, 137, 11, 0.5); }
+td:has(> #mhx-mesgowaps) { width: 72% !important; }

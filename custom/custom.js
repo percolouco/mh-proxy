@@ -313,6 +313,8 @@
           });
           var ancien = document.getElementById('mhx-familier-alerte');
           if (ancien) ancien.remove();
+          tsFamiliers = faibles.map(function (f) { var m = /\((\d+)\)/.exec(f.nom); return { id: m ? m[1] : '', nom: f.nom, motif: f.pv + (f.pvmax ? ' / ' + f.pvmax : '') + ' PV, \u00e0 rentrer dans la lampe', c: 'familier' }; });
+          if (feat('turnstart_refonte')) majEncartAction();
           if (!faibles.length) return;
           var box = document.createElement('div');
           box.id = 'mhx-familier-alerte';
@@ -383,6 +385,47 @@
     });
   }
 
+  // Refonte de la page Refresh (TurnStart.php) : encart « A traiter » en haut de « Mes gowaps » (rouge : dernier ordre Arret, orange : en
+  // deplacement, familiers a 10 PV ou moins), gowaps cliquables vers leur page Ordres, blocs inutiles masques (display none : le contenu
+  // reste dans la page pour les autres fonctions). Affichage seulement, rien n'est soumis dans le jeu.
+  var tsAction = [], tsFamiliers = [];
+  function ordresUrl(id) { return '/mountyhall/MH_Play/Play_a_Action.php?type=F&id=-4&id_target=' + id + '&sub=ordres'; }
+  function cacherBlocsTurnStart() {
+    var cache = function (el) { if (el) el.classList.add('mhx-ts-cache'); };
+    var px = document.getElementById('pxpart'); cache(px && px.closest('p'));
+    var bm = document.getElementById('BMTotal3'); cache(bm && bm.closest('p'));
+    document.querySelectorAll('h3').forEach(function (h) {
+      if (!/Equipement utilis|Mouches pr\u00e9sentes/i.test(h.textContent) || h.closest('#mhx-mesgowaps')) return;
+      cache(h);
+      for (var e = h.nextElementSibling; e && !/^H[1-3]$/.test(e.tagName); e = e.nextElementSibling) cache(e);
+    });
+  }
+  function majEncartAction(box) {
+    box = box || document.getElementById('mhx-mesgowaps');
+    if (!box) return;
+    var ancien = box.querySelector('.mhx-ts-action');
+    if (ancien) ancien.remove();
+    var items = tsAction.concat(tsFamiliers);
+    if (!items.length) return;
+    var enc = document.createElement('div');
+    enc.className = 'mhx-ts-action';
+    var t = document.createElement('b');
+    t.textContent = '\u00c0 traiter (' + items.length + ') :';
+    enc.appendChild(t);
+    items.forEach(function (it) {
+      var d = document.createElement('div');
+      d.className = 'mhx-ts-' + it.c;
+      var a = document.createElement('a');
+      a.textContent = it.nom;
+      if (it.id) a.href = ordresUrl(it.id);
+      d.appendChild(a);
+      d.appendChild(document.createTextNode(' : ' + it.motif));
+      enc.appendChild(d);
+    });
+    var h3 = box.querySelector('h3');
+    box.insertBefore(enc, h3 ? h3.nextSibling : box.firstChild);
+  }
+
   // Page de connexion (TurnStart.php) : encart « Mes gowaps » au-dessus de « Votre Equipement utilisé » (gowaps cochés dans la liste commune)
   function addMesGowaps() {
     if (!/\/TurnStart\.php$/.test(location.pathname) || !document.body) return;
@@ -405,6 +448,8 @@
       maj.onclick = function () { maj.disabled = true; maj.textContent = 'MAJ\u2026'; majInfosGowaps(function () { addMesGowaps(); }, true); setTimeout(function () { maj.disabled = false; maj.textContent = 'MAJ'; }, 15000); };
       h.appendChild(maj);
       box.appendChild(h);
+      var refonte = feat('turnstart_refonte'), aTraiter = [], grille = box;
+      if (refonte) { grille = document.createElement('div'); grille.className = 'mhx-mg-grille'; }
       var fmt = function (t) { return t ? t.replace(/^(\d+)-(\d+)-(\d+) (\d+:\d+).*$/, '$3/$2 $4') : '?'; };
       d.gowaps.forEach(function (g) {
         var c = document.createElement('div');
@@ -415,14 +460,20 @@
           g.pv_actuel = lv.pv; g.pv_max = lv.pvmax; g.pa_restant = lv.pa; g.dla = lv.dla; g.modified_at = lv.maj;
           if (lv.x !== undefined) { g.pos_x = lv.x; g.pos_y = lv.y; g.pos_n = lv.n; }
         }
-        if (lv && lv.ordres && /^Arr[e\u00ea]t/i.test(lv.ordres[0] || '')) c.style.background = 'rgba(218, 11, 11, 0.6)'; // 1er ordre = Arret
+        var motifAction = '';
+        if (lv && lv.ordres && /^Arr[e\u00ea]t/i.test(lv.ordres[0] || '')) { c.style.background = 'rgba(218, 11, 11, 0.6)'; motifAction = 'rouge'; } // 1er ordre = Arret
         var vue = gowapVueGet(g.gowap_id);
         var o1 = lv && lv.ordres ? lv.ordres[0] || '' : '', ms = /^Se secouer.*?X\s*=\s*(-?\d+).*?Y\s*=\s*(-?\d+).*?N\s*=\s*(-?\d+)/i.exec(o1), pv0 = vue ? vue.v + vue.b : (lv && lv.vue) || 0;
         // 1er ordre « Se secouer » sur une case a portee de vue du gowap (X, Y <= vue ; N <= vue / 2, comme pour « Aller chercher ») : fond orange
-        if (ms && pv0 && g.pos_x !== null && Math.abs(ms[1] - g.pos_x) <= pv0 && Math.abs(ms[2] - g.pos_y) <= pv0 && Math.abs(ms[3] - g.pos_n) <= Math.floor(pv0 / 2)) c.style.background = 'rgba(218, 137, 11, 0.6)';
+        if (ms && pv0 && g.pos_x !== null && Math.abs(ms[1] - g.pos_x) <= pv0 && Math.abs(ms[2] - g.pos_y) <= pv0 && Math.abs(ms[3] - g.pos_n) <= Math.floor(pv0 / 2)) { c.style.background = 'rgba(218, 137, 11, 0.6)'; motifAction = 'orange'; }
         var l = document.createElement('b');
         l.textContent = (g.type || 'Gowap') + ' (' + g.gowap_id + ')';
-        c.appendChild(l);
+        if (refonte && /^\d+$/.test(String(g.gowap_id))) { // clic : page Ordres du gowap
+          var lien = document.createElement('a');
+          lien.href = ordresUrl(g.gowap_id); lien.title = 'Ouvrir la page Ordres de ce gowap';
+          lien.appendChild(l); c.appendChild(lien);
+        } else c.appendChild(l);
+        if (motifAction) aTraiter.push({ id: g.gowap_id, nom: (g.type || 'Gowap') + ' (' + g.gowap_id + ')', motif: motifAction === 'rouge' ? 'plus d\u2019ordre \u00e0 ex\u00e9cuter (Arr\u00eat)' : 'en d\u00e9placement vers sa destination', c: motifAction });
         // poids port\u00e9 > moiti\u00e9 de sa dur\u00e9e de tour : surcharg\u00e9 / immobilis\u00e9 (alerte visuelle)
         var pmin = lv && lv.poids ? parseInt(lv.poids, 10) : NaN;
         var etatImmo = lv && /Immobilis|Surcharg/i.test(lv.etat || '');
@@ -482,9 +533,11 @@
           o.textContent = 'Objets (' + g.objets.length + ') : ' + g.objets.map(function (x) { return (x.nom || 'objet non identifi\u00e9') + (x.description ? ' [' + x.description + ']' : ''); }).join(', ');
           c.appendChild(o);
         }
-        box.appendChild(c);
+        grille.appendChild(c);
       });
+      if (refonte) { box.appendChild(grille); tsAction = aTraiter; majEncartAction(box); }
       titre.parentNode.insertBefore(box, titre);
+      if (refonte) cacherBlocsTurnStart();
     });
   }
 
@@ -4322,6 +4375,7 @@
     ]],
     ['Autres pages du jeu', [
       ['turnstart_gowaps', 'Encart \u00ab Mes gowaps \u00bb sur la page de connexion'],
+      ['turnstart_refonte', 'Page de connexion : gowaps sur 2 colonnes, encart \u00ab \u00c0 traiter \u00bb, gowaps cliquables, blocs PX / bonus / \u00e9quipement / mouches masqu\u00e9s'],
       ['notif_whatsapp', 'Envoi sur WhatsApp des r\u00e9sultats d\u2019actions (sorts, comp\u00e9tences, potions, portails\u2026) quand tu ouvres la page de r\u00e9sultat'],
       ['kiki_envoi', 'Comptage de tes essais de sorts / comp\u00e9tences pour le Kiki Meter'],
       ['partage_donnees', 'Partage avec le groupe : position, bonus-malus, mission, infos du troll, tr\u00e9sors de ta vue, particularit\u00e9s des gowaps'],
