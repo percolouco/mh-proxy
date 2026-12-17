@@ -1466,11 +1466,14 @@
       var ob0 = /enchante ou pas votre (\[\d+\] .+?) \?/.exec(txt);
       return { objet: ob0 ? ob0[1] : '', magie: mg[1] };
     }
-    var je = /Vous tentez d.impressionner l.Enchanteur\.? ?Votre jet d.esbrouffe est \.\.\. (.+?) \.\.\./.exec(txt);
-    if (je) { // tabassage : jet, PV perdus, exclusion, enchantement annul\u00e9 (autres issues : texte brut du jeu)
-      var pv = /Vous avez perdu (\d+) Points? de Vie/.exec(txt), ex = /exclu de (.{0,40}?) pour (\d+) jours?/.exec(txt);
-      var r = { type: 'tabassage', jet: je[1], pv: pv ? parseInt(pv[1], 10) : null, jours: ex ? parseInt(ex[2], 10) : null, tous: !!ex && /tous/i.test(ex[1]), annule: /enchantement a \u00e9t\u00e9 annul\u00e9/.test(txt) };
-      if (!pv && !ex && !r.annule) { var ap = txt.slice(txt.indexOf(je[0]) + je[0].length).replace(/Cette action.*$/, '').trim(); r.texte = ap.slice(0, 400); }
+    var je = /Vous tentez d.impressionner l.Enchanteur\.? ?Votre jet d.esbrouffe est \.\.\.\s*(Tout pourri|Lamentable|Pas brillant|Joli|Impressionnant|Magistrale?)/i.exec(txt);
+    if (je) { // tabassage : jet, PV perdus, exclusion, remboursement, nouvelle magie (autres issues : texte brut du jeu)
+      var pv = /Vous avez perdu (\d+) Points? de Vie/.exec(txt), ex = /(?:exclu|banni) de (.{0,40}?) pour (\d+) jours?/.exec(txt);
+      var rb = /vous a rendu (\d+) GG/.exec(txt), nm = /une magie\s+(.+?)\s*\. \u00c7a vous pla\u00eet/.exec(txt), ri = /franche rigolade/.test(txt);
+      var jet = je[1].charAt(0).toUpperCase() + je[1].slice(1).toLowerCase();
+      var r = { type: 'tabassage', jet: jet, pv: pv ? parseInt(pv[1], 10) : null, jours: ex ? parseInt(ex[2], 10) : null, tous: !!ex && /tous|toutes/i.test(ex[1]), annule: /enchantement a \u00e9t\u00e9 annul\u00e9/.test(txt),
+        rembourse: rb ? parseInt(rb[1], 10) : null, magie: nm ? nm[1] : '', rigole: ri && !rb };
+      if (!pv && !ex && !rb && !nm && !ri) { var ap = txt.slice(txt.indexOf(je[0]) + je[0].length).replace(/Cette action.*$/, '').trim(); r.texte = ap.slice(0, 400); }
       return r;
     }
     return null;
