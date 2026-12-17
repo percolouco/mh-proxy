@@ -4651,15 +4651,22 @@
           if (!l.length) return;
           h += '<div class="mhx-forum-sec">' + ty[1] + ' (' + l.length + ')</div>';
           l.forEach(function (a) {
-            h += '<div class="mhx-forum-al"' + (a.mock ? ' data-mock="1"' : '') + '><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> \u00b7 ' + esc(a.titre || 'sujet') + '</a>' + (a.motif ? '<div class="mhx-forum-mo">' + esc(a.motif) + '</div>' : '') + '<div class="mhx-forum-ex">' + esc(a.extrait) + '</div><a href="#" class="mhx-forum-ec" data-f="' + a.forum_id + '" data-t="' + a.topic_id + '" title="Rien d\u2019int\u00e9ressant : ne plus remonter ce sujet (pour tout le monde)">\u00e9carter ce sujet</a></div>';
+            h += '<div class="mhx-forum-al"' + (a.mock ? ' data-mock="1"' : '') + '><a href="#" class="mhx-forum-ack" data-id="' + a.thread_id + '" title="J\u2019ai vu : retirer cette alerte (pour tout le monde)">\u00d7</a><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> \u00b7 ' + esc(a.titre || 'sujet') + '</a>' + (a.motif ? '<div class="mhx-forum-mo">' + esc(a.motif) + '</div>' : '') + '<div class="mhx-forum-ex">' + esc(a.extrait) + '</div><a href="#" class="mhx-forum-ec" data-f="' + a.forum_id + '" data-t="' + a.topic_id + '" title="Rien d\u2019int\u00e9ressant : ne plus remonter ce sujet (pour tout le monde)">\u00e9carter ce sujet</a></div>';
           });
         });
       } else h += '<div class="mhx-forum-vide">Aucune r\u00e9ponse en attente.</div>';
+      var aut = donnees && donnees.autres ? donnees.autres : [];
+      if (aut.length) {
+        h += '<details class="mhx-forum-aut"><summary>Autres ench\u00e8res sur vos sujets, sur d\u2019autres objets (' + aut.length + ', non compt\u00e9es)</summary>';
+        aut.forEach(function (a) { h += '<div class="mhx-forum-al"><a href="#" class="mhx-forum-ack" data-id="' + a.thread_id + '" title="Retirer cette ligne (pour tout le monde)">\u00d7</a><a href="' + esc(a.url) + '" target="_blank" rel="noopener"><b>' + esc(a.auteur) + '</b> \u00b7 ' + esc(a.titre || 'sujet') + '</a><div class="mhx-forum-ex">' + esc(a.extrait) + '</div></div>'; });
+        h += '</details>';
+      }
       h += '<div class="mhx-forum-sec">Sujets suivis (' + (donnees ? donnees.sujets.length : 0) + ')</div>';
       (donnees ? donnees.sujets : []).forEach(function (s) {
         h += '<div class="mhx-forum-su"' + (s.mock ? ' data-mock="1"' : '') + '><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + (TAG[s.categorie] ? '<span class="mhx-forum-tag">' + TAG[s.categorie] + '</span> ' : '') + esc(s.titre || ('Sujet ' + s.topic_id)) + '</a>' + (s.non_lues ? '<b class="mhx-forum-nb">' + s.non_lues + '</b>' : '') + '<a href="#" class="mhx-forum-ret" data-f="' + s.forum_id + '" data-t="' + s.topic_id + '" title="Ne plus suivre">\u00d7</a></div>';
+        (s.situation || []).forEach(function (si) { h += '<div class="mhx-forum-sit"><b>' + esc(si.objet) + '</b> : derni\u00e8re ench\u00e8re de <a href="' + esc(si.url) + '" target="_blank" rel="noopener">' + esc(si.auteur) + '</a> \u00ab ' + esc(si.extrait) + ' \u00bb</div>'; });
       });
-      h += '<div class="mhx-forum-add"><input type="text" placeholder="Coller le lien d\u2019un sujet" class="mhx-forum-url"><input type="button" value="Suivre" class="mhx-forum-ok"></div><div class="mhx-forum-msg"></div><div class="mhx-forum-note">Relev\u00e9 toutes les heures, de 7 h \u00e0 23 h \u00b7 seules les r\u00e9ponses hors groupe alertent</div>';
+      h += '<div class="mhx-forum-add"><input type="text" placeholder="Coller le lien d\u2019un sujet" class="mhx-forum-url"><input type="button" value="Suivre" class="mhx-forum-ok"></div><div class="mhx-forum-msg"></div><div class="mhx-forum-note">Relev\u00e9 toutes les heures, de 7 h \u00e0 23 h \u00b7 seules les r\u00e9ponses hors groupe alertent \u00b7 \u00d7 = j\u2019ai vu, retire l\u2019alerte pour tout le monde</div>';
       panel.innerHTML = h;
       panel.style.display = 'block';
     };
@@ -4672,8 +4679,7 @@
       if (t.classList.contains('mhx-forum-tout')) { e.preventDefault(); appel('action=lu&tout=1'); return; }
       if (t.classList.contains('mhx-forum-ret')) { e.preventDefault(); if (confirm('Ne plus suivre ce sujet ?')) appel('action=retirer&forum_id=' + t.getAttribute('data-f') + '&topic_id=' + t.getAttribute('data-t')); return; }
       if (t.classList.contains('mhx-forum-ec')) { e.preventDefault(); if (confirm('\u00c9carter ce sujet ? Il ne sera plus remont\u00e9 (cloche et correspondances), pour toute l\u2019\u00e9quipe.')) appel('action=ecarter&forum_id=' + t.getAttribute('data-f') + '&topic_id=' + t.getAttribute('data-t')); return; }
-      var al = t.closest ? t.closest('.mhx-forum-al a') : null;
-      if (al) { appel('action=lu&ids=' + al.getAttribute('data-id')); return; }
+      if (t.classList.contains('mhx-forum-ack')) { e.preventDefault(); appel('action=lu&ids=' + t.getAttribute('data-id')); return; } // seule la croix marque l'alerte comme lue (suivre le lien ne suffit plus)
       if (t.classList.contains('mhx-forum-ok')) {
         var v = panel.querySelector('.mhx-forum-url').value.trim(), msg = panel.querySelector('.mhx-forum-msg');
         if (!v) return;

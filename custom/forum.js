@@ -11,10 +11,25 @@
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(cb);
   }
   if (/\/post_[a-z_]*\.php$/i.test(path)) {
-    // Redaction d'un message : on note seulement "on vient de poster", pour suivre le sujet a l'arrivee dessus
-    document.querySelectorAll('form').forEach(function (f) {
-      if (f.querySelector('input[type=password]')) return;
-      f.addEventListener('submit', function () { try { sessionStorage.setItem(FLAG, String(Date.now())); } catch (e) { /* ignore */ } });
+    // Redaction d'un message : au moment de l'envoi, le sujet est suivi tout de suite (mode « acteur »), sans attendre le retour sur la page du sujet.
+    // ForumID / TopicID viennent de l'adresse de la page, sinon des champs caches portant ces deux noms (valeur numerique seulement) ou de la page precedente.
+    // Aucun texte saisi n'est lu ni envoye.
+    var trouve = function () {
+      var f = null, t = null, src = [location.search, document.referrer || ''];
+      src.forEach(function (u) { var a = /[?&]ForumID=(\d+)/i.exec(u), b = /[?&]TopicID=(\d+)/i.exec(u); if (a && b && !f) { f = a[1]; t = b[1]; } });
+      if (!f) {
+        var hf = document.querySelector('input[type=hidden][name="ForumID" i]'), ht = document.querySelector('input[type=hidden][name="TopicID" i]');
+        if (hf && ht && /^\d+$/.test(hf.value) && /^\d+$/.test(ht.value)) { f = hf.value; t = ht.value; }
+      }
+      return f && t ? { f: f, t: t } : null;
+    };
+    document.querySelectorAll('form').forEach(function (fo) {
+      if (fo.querySelector('input[type=password]')) return;
+      fo.addEventListener('submit', function () {
+        try { sessionStorage.setItem(FLAG, String(Date.now())); } catch (e) { /* ignore */ }
+        var id = trouve();
+        if (id) { try { fetch(API, { method: 'POST', keepalive: true, referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'forum_id=' + id.f + '&topic_id=' + id.t + '&source=poste' }); } catch (e) { /* ignore */ } }
+      });
     });
     return;
   }

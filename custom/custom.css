@@ -338,3 +338,11 @@ tr.mhx-cible > td { background: var(--mhx-cible) !important; background-image: n
 .mhx-ts-rouge, .mhx-ts-familier { background: rgba(218, 11, 11, 0.45); }
 .mhx-ts-orange { background: rgba(218, 137, 11, 0.5); }
 td:has(> #mhx-mesgowaps) { width: 72% !important; }
+
+/* Cloche forum : croix « j'ai vu » sur chaque alerte, enchères sur d'autres objets, dernière enchère sur nos objets */
+#mhx-forum .mhx-forum-al { position: relative; padding-right: 16px; }
+#mhx-forum .mhx-forum-ack { position: absolute; top: 0; right: 0; font-size: 15px; line-height: 1; color: #888; text-decoration: none; cursor: pointer; padding: 0 2px; }
+#mhx-forum .mhx-forum-ack:hover { color: #8b0000; }
+#mhx-forum .mhx-forum-aut { margin-top: 8px; font-size: 11px; color: #555; }
+#mhx-forum .mhx-forum-aut summary { cursor: pointer; }
+#mhx-forum .mhx-forum-sit { font-size: 11px; color: #444; margin: 1px 0 3px 8px; }
