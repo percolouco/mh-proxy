@@ -4593,6 +4593,30 @@
   // Le serveur releve les sujets suivis 1 fois par jour (au 1er affichage apres 24 h) ; une alerte = un message d'une personne exterieure au groupe. Les sujets se suivent
   // depuis le forum (cloche, ou automatiquement quand on y poste) ou en collant un lien dans ce panneau.
   var FORUM_URL = '/_mhx/api/notif/forum_alertes.php', FORUM_KEY = 'mhx-forum';
+  // APERCU TEMPORAIRE (demande de free4589, 2026-12-17) : exemples fictifs de toutes les alertes de la cloche, affichés dans le navigateur seulement (rien n'est écrit en base)
+  // et jusqu'à FORUM_MOCK_JUSQUA (15 min après la mise en ligne). Passé ce délai, ce code ne fait plus rien.
+  var FORUM_MOCK_JUSQUA = 1797521985162;
+  function forumAvecMock(j) {
+    if (!j || Date.now() > FORUM_MOCK_JUSQUA) return j;
+    var al = function (id, type, auteur, titre, motif, extrait) { return { type: type, thread_id: -id, forum_id: 0, topic_id: 0, url: '#', mock: 1, auteur: auteur, titre: '[EXEMPLE] ' + titre, motif: motif, extrait: extrait }; };
+    var ex = [
+      al(1, 'souhait', 'Gragnouf', 'Vend [V] Jambi\u00e8res en os des Cyclopes', 'Souhait de Telekom : Jambi\u00e8res en os des Cyclopes', 'Vends jambi\u00e8res en os des Cyclopes, 4500 GG, contactez-moi en MP.'),
+      al(2, 'souhait', 'Zorbak', '[V] Anneau de convoitise', 'Souhait de Free : Anneau de convoitise', 'Anneau de convoitise \u00e0 vendre, premier offrant.'),
+      al(3, 'reponse_equipe', 'Mardaag', '[V/E] Ogham en GG', 'R\u00e9ponse \u00e0 une annonce de Perco', 'Int\u00e9ress\u00e9 par 2 oghams, 50k chacun ?'),
+      al(4, 'recherche_equipe', 'Tikoa', '[A] Cherche Bottes de Vol', 'Matos recherch\u00e9 par l\u2019\u00e9quipe : Bottes de Vol', 'Je cherche des Bottes de Vol, budget 8000 GG.'),
+      al(5, 'recherche_externe', 'Krouf', '[A] Cherche Casque en mithril', 'Recherch\u00e9 par un autre troll : vous en avez peut-\u00eatre un', 'Cherche casque en mithril de qualit\u00e9 moyenne.'),
+      al(6, 'reponse_suivi', 'D\u00e9d\u00e9', 'Ogham\u2019s en GG\u2019s', '', 'Je prends les deux, MP envoy\u00e9.'),
+      al(7, 'reponse_suivi', 'Mardaag', 'Ogham\u2019s en GG\u2019s', '', '50k gg les 2 oghams Ada (25 chaque).')
+    ];
+    var su = [
+      { forum_id: 0, topic_id: 0, mock: 1, url: '#', categorie: 'vente', titre: '[EXEMPLE] [V] Ogham en GG', non_lues: 2 },
+      { forum_id: 0, topic_id: 0, mock: 1, url: '#', categorie: 'achat', titre: '[EXEMPLE] [A] Cherche Bottes de Vol', non_lues: 1 },
+      { forum_id: 0, topic_id: 0, mock: 1, url: '#', categorie: 'autre', titre: '[EXEMPLE] Discussion enchanteurs', non_lues: 0 }
+    ];
+    var r = {}; for (var k in j) r[k] = j[k];
+    r.alertes = ex.concat(j.alertes || []); r.sujets = su.concat(j.sujets || []); r.n = r.alertes.length; r.mock = 1;
+    return r;
+  }
   function addForumAlertes() {
     if ((window.self !== window.top && window.name !== 'Contenu') || !document.body || document.body.tagName !== 'BODY' || document.getElementById('mhx-forum')) return; // pages seules, ou cadre "Contenu" de Play.php (le haut est un jeu de cadres sans corps)
     // Jamais sur les pages de connexion ni sans troll identifi\u00e9 (session expir\u00e9e) ; le troll peut mettre un instant \u00e0 appara\u00eetre dans Play.php
@@ -4606,7 +4630,7 @@
     var appel = function (corps, cb) {
       var opt = corps ? { method: 'POST', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: corps } : { referrerPolicy: 'no-referrer' };
       fetch(FORUM_URL, opt).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
-        if (j && j.ok) { donnees = j; try { localStorage.setItem(FORUM_KEY, JSON.stringify({ t: Date.now(), d: j })); } catch (e) { /* ignore */ } rendre(); }
+        if (j && j.ok) { donnees = forumAvecMock(j); try { localStorage.setItem(FORUM_KEY, JSON.stringify({ t: Date.now(), d: j })); } catch (e) { /* ignore */ } rendre(); }
         if (cb) cb(j);
       });
     };
@@ -4619,6 +4643,7 @@
       var TAG = { vente: 'Vente', achat: 'Achat' };
       var h = '<div class="mhx-forum-head"><b>\ud83d\udd14 Forum MH</b><a href="#" class="mhx-forum-x" title="Fermer">\u00d7</a></div>';
       var als = donnees ? donnees.alertes : [];
+      if (donnees && donnees.mock) h += '<div class="mhx-forum-msg" style="background:#fff3c4;padding:4px 6px;margin:4px 0;">\ud83e\uddea Aper\u00e7u : les lignes [EXEMPLE] sont fictives, elles disparaissent d\u2019elles-m\u00eames dans quelques minutes.</div>';
       if (als.length) {
         h += '<div class="mhx-forum-tout-l"><a href="#" class="mhx-forum-tout">tout marquer comme lu</a></div>';
         TYPES.forEach(function (ty) {
@@ -4626,13 +4651,13 @@
           if (!l.length) return;
           h += '<div class="mhx-forum-sec">' + ty[1] + ' (' + l.length + ')</div>';
           l.forEach(function (a) {
-            h += '<div class="mhx-forum-al"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> \u00b7 ' + esc(a.titre || 'sujet') + '</a>' + (a.motif ? '<div class="mhx-forum-mo">' + esc(a.motif) + '</div>' : '') + '<div class="mhx-forum-ex">' + esc(a.extrait) + '</div><a href="#" class="mhx-forum-ec" data-f="' + a.forum_id + '" data-t="' + a.topic_id + '" title="Rien d\u2019int\u00e9ressant : ne plus remonter ce sujet (pour tout le monde)">\u00e9carter ce sujet</a></div>';
+            h += '<div class="mhx-forum-al"' + (a.mock ? ' data-mock="1"' : '') + '><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> \u00b7 ' + esc(a.titre || 'sujet') + '</a>' + (a.motif ? '<div class="mhx-forum-mo">' + esc(a.motif) + '</div>' : '') + '<div class="mhx-forum-ex">' + esc(a.extrait) + '</div><a href="#" class="mhx-forum-ec" data-f="' + a.forum_id + '" data-t="' + a.topic_id + '" title="Rien d\u2019int\u00e9ressant : ne plus remonter ce sujet (pour tout le monde)">\u00e9carter ce sujet</a></div>';
           });
         });
       } else h += '<div class="mhx-forum-vide">Aucune r\u00e9ponse en attente.</div>';
       h += '<div class="mhx-forum-sec">Sujets suivis (' + (donnees ? donnees.sujets.length : 0) + ')</div>';
       (donnees ? donnees.sujets : []).forEach(function (s) {
-        h += '<div class="mhx-forum-su"><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + (TAG[s.categorie] ? '<span class="mhx-forum-tag">' + TAG[s.categorie] + '</span> ' : '') + esc(s.titre || ('Sujet ' + s.topic_id)) + '</a>' + (s.non_lues ? '<b class="mhx-forum-nb">' + s.non_lues + '</b>' : '') + '<a href="#" class="mhx-forum-ret" data-f="' + s.forum_id + '" data-t="' + s.topic_id + '" title="Ne plus suivre">\u00d7</a></div>';
+        h += '<div class="mhx-forum-su"' + (s.mock ? ' data-mock="1"' : '') + '><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + (TAG[s.categorie] ? '<span class="mhx-forum-tag">' + TAG[s.categorie] + '</span> ' : '') + esc(s.titre || ('Sujet ' + s.topic_id)) + '</a>' + (s.non_lues ? '<b class="mhx-forum-nb">' + s.non_lues + '</b>' : '') + '<a href="#" class="mhx-forum-ret" data-f="' + s.forum_id + '" data-t="' + s.topic_id + '" title="Ne plus suivre">\u00d7</a></div>';
       });
       h += '<div class="mhx-forum-add"><input type="text" placeholder="Coller le lien d\u2019un sujet" class="mhx-forum-url"><input type="button" value="Suivre" class="mhx-forum-ok"></div><div class="mhx-forum-msg"></div><div class="mhx-forum-note">Relev\u00e9 1 fois par jour (au 1er affichage apr\u00e8s 24 h) \u00b7 seules les r\u00e9ponses hors groupe alertent</div>';
       panel.innerHTML = h;
@@ -4641,6 +4666,8 @@
     btn.addEventListener('click', function () { ouvert = !ouvert; if (!ouvert) panel.style.display = 'none'; else { rendre(); appel(null); } });
     panel.addEventListener('click', function (e) {
       var t = e.target;
+      var mk = t.closest ? t.closest('[data-mock]') : null;
+      if (mk && !t.classList.contains('mhx-forum-x')) { e.preventDefault(); return; } // lignes d'exemple : aucune action, aucun appel serveur
       if (t.classList.contains('mhx-forum-x')) { e.preventDefault(); ouvert = false; panel.style.display = 'none'; return; }
       if (t.classList.contains('mhx-forum-tout')) { e.preventDefault(); appel('action=lu&tout=1'); return; }
       if (t.classList.contains('mhx-forum-ret')) { e.preventDefault(); if (confirm('Ne plus suivre ce sujet ?')) appel('action=retirer&forum_id=' + t.getAttribute('data-f') + '&topic_id=' + t.getAttribute('data-t')); return; }
@@ -4654,7 +4681,7 @@
         appel('action=ajouter&url=' + encodeURIComponent(v), function (j) { if (j && j.ok) return; var m = panel.querySelector('.mhx-forum-msg'); if (m) m.textContent = (j && j.erreur) || 'Impossible pour le moment.'; });
       }
     });
-    try { var c = JSON.parse(localStorage.getItem(FORUM_KEY) || 'null'); if (c && c.d) { donnees = c.d; rendre(); if (Date.now() - c.t < 300000) return; } } catch (e) { /* ignore */ }
+    try { var c = JSON.parse(localStorage.getItem(FORUM_KEY) || 'null'); if (c && c.d) { donnees = forumAvecMock(c.d); rendre(); if (Date.now() - c.t < 300000) return; } } catch (e) { /* ignore */ }
     appel(null);
   }
 
