@@ -4590,7 +4590,7 @@
 
 
   // ===== Suivi du forum MH : bandeau des reponses recues sur les sujets suivis par le groupe (lecture seule) =====
-  // Le serveur releve les sujets suivis 1 fois par jour (au 1er affichage apres 24 h) ; une alerte = un message d'une personne exterieure au groupe. Les sujets se suivent
+  // Le serveur releve les sujets suivis toutes les heures de 7 h à 23 h ; une alerte = un message d'une personne exterieure au groupe. Les sujets se suivent
   // depuis le forum (cloche, ou automatiquement quand on y poste) ou en collant un lien dans ce panneau.
   var FORUM_URL = '/_mhx/api/notif/forum_alertes.php', FORUM_KEY = 'mhx-forum';
   // APERCU TEMPORAIRE (demande de free4589, 2026-12-17) : exemples fictifs de toutes les alertes de la cloche, affichés dans le navigateur seulement (rien n'est écrit en base)
@@ -4659,7 +4659,7 @@
       (donnees ? donnees.sujets : []).forEach(function (s) {
         h += '<div class="mhx-forum-su"' + (s.mock ? ' data-mock="1"' : '') + '><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + (TAG[s.categorie] ? '<span class="mhx-forum-tag">' + TAG[s.categorie] + '</span> ' : '') + esc(s.titre || ('Sujet ' + s.topic_id)) + '</a>' + (s.non_lues ? '<b class="mhx-forum-nb">' + s.non_lues + '</b>' : '') + '<a href="#" class="mhx-forum-ret" data-f="' + s.forum_id + '" data-t="' + s.topic_id + '" title="Ne plus suivre">\u00d7</a></div>';
       });
-      h += '<div class="mhx-forum-add"><input type="text" placeholder="Coller le lien d\u2019un sujet" class="mhx-forum-url"><input type="button" value="Suivre" class="mhx-forum-ok"></div><div class="mhx-forum-msg"></div><div class="mhx-forum-note">Relev\u00e9 1 fois par jour (au 1er affichage apr\u00e8s 24 h) \u00b7 seules les r\u00e9ponses hors groupe alertent</div>';
+      h += '<div class="mhx-forum-add"><input type="text" placeholder="Coller le lien d\u2019un sujet" class="mhx-forum-url"><input type="button" value="Suivre" class="mhx-forum-ok"></div><div class="mhx-forum-msg"></div><div class="mhx-forum-note">Relev\u00e9 toutes les heures, de 7 h \u00e0 23 h \u00b7 seules les r\u00e9ponses hors groupe alertent</div>';
       panel.innerHTML = h;
       panel.style.display = 'block';
     };
