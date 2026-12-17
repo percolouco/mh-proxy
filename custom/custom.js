@@ -4595,7 +4595,7 @@
   var FORUM_URL = '/_mhx/api/notif/forum_alertes.php', FORUM_KEY = 'mhx-forum';
   // APERCU TEMPORAIRE (demande de free4589, 2026-12-17) : exemples fictifs de toutes les alertes de la cloche, affichés dans le navigateur seulement (rien n'est écrit en base)
   // et jusqu'à FORUM_MOCK_JUSQUA (15 min après la mise en ligne). Passé ce délai, ce code ne fait plus rien.
-  var FORUM_MOCK_JUSQUA = 1797521985162;
+  var FORUM_MOCK_JUSQUA = 0;
   function forumAvecMock(j) {
     if (!j || Date.now() > FORUM_MOCK_JUSQUA) return j;
     var al = function (id, type, auteur, titre, motif, extrait) { return { type: type, thread_id: -id, forum_id: 0, topic_id: 0, url: '#', mock: 1, auteur: auteur, titre: '[EXEMPLE] ' + titre, motif: motif, extrait: extrait }; };
