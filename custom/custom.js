@@ -1458,8 +1458,8 @@
   // Boutique d'Enchantement (\u00ab Remettre les composants \u00bb) : r\u00e9sultat de l'enchantement -> groupe WhatsApp.
   // Mod\u00e8le provisoire : objet + texte du r\u00e9sultat tel quel, \u00e0 affiner d'apr\u00e8s une vraie page de r\u00e9sultat.
   var NOTIF_ENCHANT_URL = '/_mhx/api/notif/enchant_whatsapp.php';
-  // ENCHANT_ENVOI = false : rien n'est envoy\u00e9 sur WhatsApp tant que le mod\u00e8le n'est pas valid\u00e9 (demande de free4589).
-  var ENCHANT_ENVOI = false;
+  // ENCHANT_ENVOI : envoi WhatsApp du r\u00e9sultat d'enchantement (activ\u00e9 \u00e0 la demande de free4589, 2026-12-17).
+  var ENCHANT_ENVOI = true;
   function parseEnchant(txt) {
     var mg = /c.est une magie (.+?) \.\.\./.exec(txt);
     if (mg) { // proposition de l'enchanteur : objet et magie tir\u00e9e
