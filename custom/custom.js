@@ -1459,6 +1459,11 @@
   // Mod\u00e8le provisoire : objet + texte du r\u00e9sultat tel quel, \u00e0 affiner d'apr\u00e8s une vraie page de r\u00e9sultat.
   var NOTIF_ENCHANT_URL = '/_mhx/api/notif/enchant_whatsapp.php';
   function parseEnchant(txt) {
+    var mg = /c.est une magie (.+?) \.\.\./.exec(txt);
+    if (mg) { // proposition de l'enchanteur : magie tir\u00e9e, co\u00fbt, choix \u00e0 faire
+      var ob0 = /enchante ou pas votre (\[\d+\] .+?) \?/.exec(txt), gg0 = /d.ores et d\u00e9ja co\u00fbt\u00e9 (\d+) GG/.exec(txt), pa0 = /Cette action vous a co\u00fbt\u00e9 (\d+) PA/.exec(txt);
+      return { objet: ob0 ? ob0[1] : '', magie: mg[1], gg: gg0 ? parseInt(gg0[1], 10) : null, detruits: /composants ont \u00e9t\u00e9 d\u00e9truits/.test(txt), attente: /Accepter l.enchantement/.test(txt), pa: pa0 ? parseInt(pa0[1], 10) : null };
+    }
     var i = txt.search(/Boutique d.Enchantement|enchanteur|enchantement/i);
     if (i < 0) return null;
     var t = txt.slice(i), pa = /Cette action vous a co\u00fbt\u00e9 (\d+) PA/.exec(t);
