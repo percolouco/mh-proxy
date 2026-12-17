@@ -4654,7 +4654,7 @@
             h += '<div class="mhx-forum-al"' + (a.mock ? ' data-mock="1"' : '') + '><a href="#" class="mhx-forum-ack" data-id="' + a.thread_id + '" title="J\u2019ai vu : retirer cette alerte (pour tout le monde)">\u00d7</a><a href="' + esc(a.url) + '" target="_blank" rel="noopener" data-id="' + a.thread_id + '"><b>' + esc(a.auteur) + '</b> \u00b7 ' + esc(a.titre || 'sujet') + '</a>' + (a.motif ? '<div class="mhx-forum-mo">' + esc(a.motif) + '</div>' : '') + '<div class="mhx-forum-ex">' + esc(a.extrait) + '</div><a href="#" class="mhx-forum-ec" data-f="' + a.forum_id + '" data-t="' + a.topic_id + '" title="Rien d\u2019int\u00e9ressant : ne plus remonter ce sujet (pour tout le monde)">\u00e9carter ce sujet</a></div>';
           });
         });
-      } else h += '<div class="mhx-forum-vide">Aucune r\u00e9ponse en attente.</div>';
+      } else h += '<div class="mhx-forum-vide">Aucune nouvelle alerte (tout ce qui vous concerne a \u00e9t\u00e9 vu).</div>';
       var aut = donnees && donnees.autres ? donnees.autres : [];
       if (aut.length) {
         h += '<details class="mhx-forum-aut"><summary>Autres ench\u00e8res sur vos sujets, sur d\u2019autres objets (' + aut.length + ', non compt\u00e9es)</summary>';
@@ -4664,7 +4664,7 @@
       h += '<div class="mhx-forum-sec">Sujets suivis (' + (donnees ? donnees.sujets.length : 0) + ')</div>';
       (donnees ? donnees.sujets : []).forEach(function (s) {
         h += '<div class="mhx-forum-su"' + (s.mock ? ' data-mock="1"' : '') + '><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + (TAG[s.categorie] ? '<span class="mhx-forum-tag">' + TAG[s.categorie] + '</span> ' : '') + esc(s.titre || ('Sujet ' + s.topic_id)) + '</a>' + (s.non_lues ? '<b class="mhx-forum-nb">' + s.non_lues + '</b>' : '') + '<a href="#" class="mhx-forum-ret" data-f="' + s.forum_id + '" data-t="' + s.topic_id + '" title="Ne plus suivre">\u00d7</a></div>';
-        (s.situation || []).forEach(function (si) { h += '<div class="mhx-forum-sit"><b>' + esc(si.objet) + '</b> : derni\u00e8re ench\u00e8re de <a href="' + esc(si.url) + '" target="_blank" rel="noopener">' + esc(si.auteur) + '</a> \u00ab ' + esc(si.extrait) + ' \u00bb</div>'; });
+        (s.situation || []).forEach(function (si) { h += '<div class="mhx-forum-sit"><b>' + esc(si.objet) + '</b> \u2014 ench\u00e8re la plus r\u00e9cente (d\u00e9j\u00e0 vue ou non) : <a href="' + esc(si.url) + '" target="_blank" rel="noopener">' + esc(si.auteur) + '</a> \u00ab ' + esc(si.extrait) + ' \u00bb</div>'; });
       });
       h += '<div class="mhx-forum-add"><input type="text" placeholder="Coller le lien d\u2019un sujet" class="mhx-forum-url"><input type="button" value="Suivre" class="mhx-forum-ok"></div><div class="mhx-forum-msg"></div><div class="mhx-forum-note">Relev\u00e9 toutes les heures, de 7 h \u00e0 23 h \u00b7 seules les r\u00e9ponses hors groupe alertent \u00b7 \u00d7 = j\u2019ai vu, retire l\u2019alerte pour tout le monde</div>';
       panel.innerHTML = h;
