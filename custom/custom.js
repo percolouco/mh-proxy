@@ -1458,20 +1458,22 @@
   // Boutique d'Enchantement (\u00ab Remettre les composants \u00bb) : r\u00e9sultat de l'enchantement -> groupe WhatsApp.
   // Mod\u00e8le provisoire : objet + texte du r\u00e9sultat tel quel, \u00e0 affiner d'apr\u00e8s une vraie page de r\u00e9sultat.
   var NOTIF_ENCHANT_URL = '/_mhx/api/notif/enchant_whatsapp.php';
+  // ENCHANT_ENVOI = false : rien n'est envoy\u00e9 sur WhatsApp tant que le mod\u00e8le n'est pas valid\u00e9 (demande de free4589).
+  var ENCHANT_ENVOI = false;
   function parseEnchant(txt) {
     var mg = /c.est une magie (.+?) \.\.\./.exec(txt);
-    if (mg) { // proposition de l'enchanteur : magie tir\u00e9e, co\u00fbt, choix \u00e0 faire
-      var ob0 = /enchante ou pas votre (\[\d+\] .+?) \?/.exec(txt), gg0 = /d.ores et d\u00e9ja co\u00fbt\u00e9 (\d+) GG/.exec(txt), pa0 = /Cette action vous a co\u00fbt\u00e9 (\d+) PA/.exec(txt);
-      return { objet: ob0 ? ob0[1] : '', magie: mg[1], gg: gg0 ? parseInt(gg0[1], 10) : null, detruits: /composants ont \u00e9t\u00e9 d\u00e9truits/.test(txt), attente: /Accepter l.enchantement/.test(txt), pa: pa0 ? parseInt(pa0[1], 10) : null };
+    if (mg) { // proposition de l'enchanteur : objet et magie tir\u00e9e
+      var ob0 = /enchante ou pas votre (\[\d+\] .+?) \?/.exec(txt);
+      return { objet: ob0 ? ob0[1] : '', magie: mg[1] };
     }
-    var i = txt.search(/Boutique d.Enchantement|enchanteur|enchantement/i);
-    if (i < 0) return null;
-    var t = txt.slice(i), pa = /Cette action vous a co\u00fbt\u00e9 (\d+) PA/.exec(t);
-    if (pa) t = t.slice(0, pa.index);
-    t = t.replace(/^Boutique d.Enchantement\s*/i, '').trim();
-    var ob = /\[(\d+)\] ([^.,:;]{3,80}?)(?= [\u00e0a] \u00e9t\u00e9| est | vient| a | porte|\.|,|$)/.exec(t);
-    if (t.length < 15) return null;
-    return { objet: ob ? '[' + ob[1] + '] ' + ob[2] : '', texte: t.slice(0, 600), pa: pa ? parseInt(pa[1], 10) : null };
+    var je = /Vous tentez d.impressionner l.Enchanteur\.? ?Votre jet d.esbrouffe est \.\.\. (.+?) \.\.\./.exec(txt);
+    if (je) { // tabassage : jet, PV perdus, exclusion, enchantement annul\u00e9 (autres issues : texte brut du jeu)
+      var pv = /Vous avez perdu (\d+) Points? de Vie/.exec(txt), ex = /exclu de (.{0,40}?) pour (\d+) jours?/.exec(txt);
+      var r = { type: 'tabassage', jet: je[1], pv: pv ? parseInt(pv[1], 10) : null, jours: ex ? parseInt(ex[2], 10) : null, tous: !!ex && /tous/i.test(ex[1]), annule: /enchantement a \u00e9t\u00e9 annul\u00e9/.test(txt) };
+      if (!pv && !ex && !r.annule) { var ap = txt.slice(txt.indexOf(je[0]) + je[0].length).replace(/Cette action.*$/, '').trim(); r.texte = ap.slice(0, 400); }
+      return r;
+    }
+    return null;
   }
   function sendLancerNotice() {
     if (!/\/Play_a_ActionResult\.php$/.test(location.pathname) || !document.body) return;
@@ -1520,6 +1522,7 @@
       return;
     }
     var ench = parseEnchant(txt);
+    if (ench && troll0 && !ENCHANT_ENVOI) { mhdBadge('Enchantement : mod\u00e8le WhatsApp en pr\u00e9paration, rien envoy\u00e9', false); return; }
     if (ench && troll0) {
       mhdPost(NOTIF_ENCHANT_URL, 'troll=' + troll0 + '&data=' + encodeURIComponent(JSON.stringify(ench)), function (ok) {
         mhdBadge(ok ? 'Enchantement signal\u00e9 sur WhatsApp' : 'Enchantement : envoi WhatsApp impossible', !ok);
