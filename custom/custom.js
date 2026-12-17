@@ -1455,6 +1455,19 @@
     var c = /Vous avez gagn\u00e9 une mouche apprivois\u00e9e ?: ?(.+?)\. Prenez-en bien soin/.exec(txt);
     return { niveau: parseInt(m[1], 10), cadeau: c ? c[1] : '', sig: m[1] };
   }
+  // Boutique d'Enchantement (\u00ab Remettre les composants \u00bb) : r\u00e9sultat de l'enchantement -> groupe WhatsApp.
+  // Mod\u00e8le provisoire : objet + texte du r\u00e9sultat tel quel, \u00e0 affiner d'apr\u00e8s une vraie page de r\u00e9sultat.
+  var NOTIF_ENCHANT_URL = '/_mhx/api/notif/enchant_whatsapp.php';
+  function parseEnchant(txt) {
+    var i = txt.search(/Boutique d.Enchantement|enchanteur|enchantement/i);
+    if (i < 0) return null;
+    var t = txt.slice(i), pa = /Cette action vous a co\u00fbt\u00e9 (\d+) PA/.exec(t);
+    if (pa) t = t.slice(0, pa.index);
+    t = t.replace(/^Boutique d.Enchantement\s*/i, '').trim();
+    var ob = /\[(\d+)\] ([^.,:;]{3,80}?)(?= [\u00e0a] \u00e9t\u00e9| est | vient| a | porte|\.|,|$)/.exec(t);
+    if (t.length < 15) return null;
+    return { objet: ob ? '[' + ob[1] + '] ' + ob[2] : '', texte: t.slice(0, 600), pa: pa ? parseInt(pa[1], 10) : null };
+  }
   function sendLancerNotice() {
     if (!/\/Play_a_ActionResult\.php$/.test(location.pathname) || !document.body) return;
     var txt = document.body.textContent.replace(/[\s\u00a0]+/g, ' ');
@@ -1498,6 +1511,13 @@
     if (fai && troll0) {
       mhdPost(NOTIF_LANCER_URL, 'troll=' + troll0 + '&data=' + encodeURIComponent(JSON.stringify(fai)), function (ok) {
         mhdBadge(ok ? 'Faiblesse Passag\u00e8re signal\u00e9e sur WhatsApp' : 'Faiblesse : envoi WhatsApp impossible', !ok);
+      });
+      return;
+    }
+    var ench = parseEnchant(txt);
+    if (ench && troll0) {
+      mhdPost(NOTIF_ENCHANT_URL, 'troll=' + troll0 + '&data=' + encodeURIComponent(JSON.stringify(ench)), function (ok) {
+        mhdBadge(ok ? 'Enchantement signal\u00e9 sur WhatsApp' : 'Enchantement : envoi WhatsApp impossible', !ok);
       });
       return;
     }
