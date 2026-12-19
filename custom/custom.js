@@ -334,6 +334,15 @@
     setInterval(lire, 10 * 60000);
   }
   var GINFO_KEY = 'mhx-gowap-infos-t';
+  // Alerte d'un suivant d'apr\u00e8s son ordre en cours : 'rouge' = Arr\u00eat, 'orange' = \u00ab Se secouer \u00bb sur une case \u00e0 port\u00e9e de vue
+  // (X, Y <= vue ; N <= vue / 2, comme pour \u00ab Aller chercher \u00bb). M\u00eame r\u00e8gle pour l'encart de l'accueil et pour la page Suivants.
+  var ALERTE_COULEURS = { rouge: 'rgba(218, 11, 11, 0.6)', orange: 'rgba(218, 137, 11, 0.6)' };
+  function gowapAlerteOrdre(ordre, x, y, n, vue) {
+    if (/^Arr[e\u00ea]t/i.test(ordre || '')) return 'rouge';
+    var ms = /^Se secouer.*?X\s*=\s*(-?\d+).*?Y\s*=\s*(-?\d+).*?N\s*=\s*(-?\d+)/i.exec(ordre || '');
+    if (ms && vue && x !== null && x !== undefined && Math.abs(ms[1] - x) <= vue && Math.abs(ms[2] - y) <= vue && Math.abs(ms[3] - n) <= Math.floor(vue / 2)) return 'orange';
+    return '';
+  }
   function majInfosGowaps(apres, force) {
     if (!/\/TurnStart\.php$/.test(location.pathname) || !document.body) return;
     var id = currentTrollId();
@@ -465,7 +474,7 @@
         var vue = gowapVueGet(g.gowap_id);
         var o1 = lv && lv.ordres ? lv.ordres[0] || '' : '', ms = /^Se secouer.*?X\s*=\s*(-?\d+).*?Y\s*=\s*(-?\d+).*?N\s*=\s*(-?\d+)/i.exec(o1), pv0 = vue ? vue.v + vue.b : (lv && lv.vue) || 0;
         // 1er ordre « Se secouer » sur une case a portee de vue du gowap (X, Y <= vue ; N <= vue / 2, comme pour « Aller chercher ») : fond orange
-        if (ms && pv0 && g.pos_x !== null && Math.abs(ms[1] - g.pos_x) <= pv0 && Math.abs(ms[2] - g.pos_y) <= pv0 && Math.abs(ms[3] - g.pos_n) <= Math.floor(pv0 / 2)) { c.style.background = 'rgba(218, 137, 11, 0.6)'; motifAction = 'orange'; }
+        if (gowapAlerteOrdre(o1, g.pos_x, g.pos_y, g.pos_n, pv0) === 'orange') { c.style.background = 'rgba(218, 137, 11, 0.6)'; motifAction = 'orange'; }
         var l = document.createElement('b');
         l.textContent = (g.type || 'Gowap') + ' (' + g.gowap_id + ')';
         if (refonte && /^\d+$/.test(String(g.gowap_id))) { // clic : page Ordres du gowap
@@ -1774,6 +1783,21 @@
         suite(i + 1);
       });
     })(0);
+  }
+  // Page Suivants : la ligne de l'ordre en cours (div.ordreCurr) prend la couleur d'alerte de l'encart de l'accueil (rouge : Arr\u00eat, orange : Se secouer en vue).
+  function addOrdreCouleur() {
+    if (!/\/Play_e_follo\.php$/.test(location.pathname)) return;
+    document.querySelectorAll('.monstre-entete h3[data-json]').forEach(function (h3) {
+      var d; try { d = JSON.parse(h3.getAttribute('data-json')); } catch (e) { return; }
+      var box = h3.closest('.monstre-entete'), oc = box && box.querySelector('.ordreCurr'), pos = box && box.querySelector('.position');
+      if (!d || !oc || !pos) return;
+      var pm = /X\s*=\s*(-?\d+).*?Y\s*=\s*(-?\d+).*?N\s*=\s*(-?\d+)/.exec(pos.textContent);
+      var gv = gowapVueGet(d.id), vue = gv ? gv.v + gv.b : (d.vue || 0);
+      var a = pm ? gowapAlerteOrdre(oc.textContent.trim(), +pm[1], +pm[2], +pm[3], vue) : (/^Arr[e\u00ea]t/i.test(oc.textContent.trim()) ? 'rouge' : '');
+      if (!a) return;
+      oc.style.background = ALERTE_COULEURS[a]; oc.style.borderRadius = '3px'; oc.style.padding = '1px 6px'; oc.style.display = 'inline-block';
+      oc.title = a === 'rouge' ? 'Plus d\u2019ordre \u00e0 ex\u00e9cuter (Arr\u00eat)' : 'En d\u00e9placement vers sa destination, \u00e0 port\u00e9e de vue';
+    });
   }
   function addFollowerDla() {
     if (!/\/Play_e_follo\.php$/.test(location.pathname)) return;
@@ -4479,6 +4503,7 @@
       ['suivants_pa', 'PA disponibles \u00e0 c\u00f4t\u00e9 de la DLA de chaque suivant (page Suivants)'],
       ['suivants_vue', 'Port\u00e9e de vue de chaque suivant (page Suivants)'],
       ['suivants_hors_vue', 'Picto \u00ab hors de la vue du troll \u00bb sur les suivants (page Suivants)'],
+      ['suivants_ordre_couleur', 'Couleur de l\u2019ordre en cours de chaque suivant, comme dans l\u2019encart de l\u2019accueil (page Suivants)'],
       ['suivants_immo', 'Alerte immobilis\u00e9 / surcharg\u00e9 sur chaque suivant (page Suivants)'],
       ['turnstart_surcharge', 'Alerte gowap surcharg\u00e9 / immobilis\u00e9 (page de connexion)'],
       ['turnstart_familiers', 'Alerte rouge quand un familier a 10 PV ou moins (page de connexion)'],
@@ -4756,7 +4781,7 @@
     appel(null);
   }
 
-  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
+  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('suivants_ordre_couleur') && addOrdreCouleur(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
   function init() { try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } featLoad(demarrer); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
