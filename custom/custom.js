@@ -2449,6 +2449,11 @@
           return post('/mountyhall/MH_Play/Play_a_ActionResult.php', 'type=F&id=-4&id_target=' + id + '&gus_top=' + encodeURIComponent(tops[tops.length - 1].value));
         });
     };
+    if (it.gt) { // \u00ab Se secouer en GT \u00bb : ordre \u00ab Se secouer \u00bb sur la case de la GT, remont\u00e9 en premi\u00e8re position
+      say('1/2 Se secouer X=' + GT_POS.x + ' Y=' + GT_POS.y + ' N=' + GT_POS.n + '\u2026');
+      return creer('7', GT_POS).then(function () { say('2/2 Ordre remont\u00e9 en premier\u2026'); return remonter(); })
+        .then(function () { return 'Termin\u00e9 : le suivant se secouera en GT (X=' + GT_POS.x + ' Y=' + GT_POS.y + ' N=' + GT_POS.n + ').'; });
+    }
     if (/^Gigots?\s+de\s+Gob/i.test(it.nom)) { // Gigots de Gob : \u00ab Se secouer \u00bb sur leur case, puis \u00ab Aller chercher \u00bb (dans la vue) ou \u00ab Se deplacer vers \u00bb (hors vue), puis \u00ab Arret \u00bb
       var pos = { x: it.x, y: it.y, n: it.n };
       var etapes = [['Arr\u00eat', '5', null], [hors ? 'Se d\u00e9placer vers' : 'Aller chercher', hors ? '1' : '8', hors ? pos : it.ref], ['Se secouer', '7', pos]];
@@ -2474,6 +2479,31 @@
       .then(function () { say('3/5 Aller chercher ' + it.nom + ' (' + it.ref + ')\u2026'); return creer('8', it.ref); })
       .then(function () { say('4/5 Ordre remont\u00e9 en premier\u2026'); return remonter(); })
       .then(function () { return 'Termin\u00e9 : le suivant ira chercher ' + it.nom + ' (' + it.ref + '), puis se secouera \u00e0 terre.'; });
+  }
+  // Page Ordres d'un suivant : ligne \u00ab Se secouer en GT \u00bb dans la liste des ordres. \u00c0 l'enregistrement, c'est comme si on ajoutait l'ordre
+  // \u00ab Se secouer \u00bb sur la case de la GT (X=-2 Y=-48 N=-31) puis qu'on le remontait en premi\u00e8re position (les m\u00eames \u00e9tapes que \u00ab Aller chercher \u00bb).
+  var GT_POS = { x: -2, y: -48, n: -31 };
+  function addSecouerGT() {
+    if (!/\/Play_a_Action\.php$/.test(location.pathname) || !/[?&]sub=ordres\b/.test(location.search)) return;
+    var sel = document.querySelector('select[name="gus_ordre"]'), id = gowapId();
+    if (!sel || !id || sel.querySelector('option[value="gt"]')) return;
+    var opt = document.createElement('option');
+    opt.value = 'gt'; opt.textContent = 'Se secouer en GT';
+    var ref = sel.querySelector('option[value="12"]');
+    sel.insertBefore(opt, ref ? ref.nextSibling : null);
+    var form = sel.form;
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+      if (sel.value !== 'gt') return;
+      e.preventDefault(); e.stopPropagation();
+      var btn = form.querySelector('button[name="gus_add"]'), msg = document.createElement('div');
+      msg.className = 'mhx-monstre'; msg.style.fontWeight = 'bold';
+      form.appendChild(msg);
+      if (btn) btn.disabled = true;
+      sequenceAllerChercher({ gt: true, nom: 'GT' }, id, function (t) { msg.textContent = t; }, false)
+        .then(function (t) { msg.style.color = '#2e7d32'; msg.textContent = t; setTimeout(function () { location.reload(); }, 800); })
+        .catch(function (err) { msg.style.color = '#b00020'; msg.textContent = '\u00c9chec : ' + (err && err.message ? err.message : err) + '. V\u00e9rifie la liste des ordres.'; if (btn) btn.disabled = false; });
+    }, true);
   }
   function addAllerChercherPopup() {
     if (!/\/Play_a_Action\.php$/.test(location.pathname)) return;
@@ -4509,6 +4539,7 @@
       ['turnstart_familiers', 'Alerte rouge quand un familier a 10 PV ou moins (page de connexion)'],
       ['ordres_dla', 'PA et DLA estim\u00e9s sur les ordres de d\u00e9placement (page Ordres)'],
       ['transbahuter_gowaps', 'Couleur et poids port\u00e9 des gowaps (page Transbahuter)'],
+      ['ordres_secouer_gt', 'Ordre \u00ab Se secouer en GT \u00bb dans la liste des ordres (page Ordres des gowaps)'],
       ['ordres_tresors', 'Liste des tr\u00e9sors et \u00ab Aller chercher \u00bb (page Ordres des gowaps)'],
       ['ordres_parcours', 'Parcours de r\u00e9colte : r\u00e9partir les tr\u00e9sors entre mes gowaps, filtre \u00ab Personne sur la case \u00bb (page Ordres)'],
       ['ordres_parcours_partage', 'Parcours de r\u00e9colte partag\u00e9 avec le groupe : boutons \u00ab \u2192 ordres \u00bb, \u00ab Tout envoyer \u00bb et r\u00e9initialisation (page Ordres)'],
@@ -4781,7 +4812,7 @@
     appel(null);
   }
 
-  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('suivants_ordre_couleur') && addOrdreCouleur(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
+  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('suivants_ordre_couleur') && addOrdreCouleur(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_secouer_gt') && addSecouerGT(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
   function init() { try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } featLoad(demarrer); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
