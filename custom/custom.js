@@ -1326,18 +1326,19 @@
     return { type: 'cdm', sig: m[2] + '|' + (champs['Points de Vie'] || '').replace(/\D+/g, '-'), monstres: [{ role: 'cible', nom: m[1], id: m[2], etat: '' }], champs: champs };
   }
   // Sortilège Flash Aveuglant : une section par cible touchée (monstre ou troll), avec durée en tours, effet réduit et malus.
-  function parseFlash(txt) {
-    var re = /\((\d+)\) a \u00e9t\u00e9 influenc\u00e9 par l'effet du sortil\u00e8ge : Flash Aveuglant, pour une dur\u00e9e de (\d+) tours?/g;
+  function parseFlash(txt, sortNom, code) {
+    sortNom = sortNom || 'Flash Aveuglant';
+    var re = new RegExp('\\((\\d+)\\) a \u00e9t\u00e9 influenc\u00e9 par l\'effet du sortil\u00e8ge : ' + sortNom + ', pour une dur\u00e9e de (\\d+) tours?', 'g');
     var hits = [], m;
     while ((m = re.exec(txt))) hits.push({ id: m[1], tours: parseInt(m[2], 10), start: m.index, end: re.lastIndex });
     if (!hits.length) return null;
     var cibles = [], prev = 0;
     hits.forEach(function (h, i) {
       var avant = txt.slice(prev, h.start);
-      var cut = Math.max(avant.lastIndexOf('Copier le texte') >= 0 ? avant.lastIndexOf('Copier le texte') + 15 : 0, (function () { var k = /Vue : -?\d+/g, p = 0, x; while ((x = k.exec(avant))) p = k.lastIndex; return p; })());
+      var cut = Math.max(avant.lastIndexOf('Copier le texte') >= 0 ? avant.lastIndexOf('Copier le texte') + 15 : 0, (function () { var k = /Vue : -?\d+/gi, p = 0, x; while ((x = k.exec(avant))) p = k.lastIndex; return p; })());
       var nom = avant.slice(cut).replace(/^[\s.]+|\s+$/g, '');
       var apres = txt.slice(h.end, i + 1 < hits.length ? hits[i + 1].start : txt.length);
-      var mal = /Att : (-?\d+) \| Esq : (-?\d+) \| Vue : (-?\d+)/.exec(apres);
+      var mal = code === 'VT' ? (function () { var v = /VUE : (-?\d+)/i.exec(apres); return v ? [v[0], '0', '0', v[1]] : null; })() : /Att : (-?\d+) \| Esq : (-?\d+) \| Vue : (-?\d+)/.exec(apres);
       var art = /^(?:une|un)\s+/.exec(nom);
       if (art) nom = nom.slice(art[0].length);
       if (!nom || nom.length > 70) return;
@@ -1346,7 +1347,7 @@
     });
     if (!cibles.length) return null;
     var jets = (txt.match(/Jet de R\u00e9sistance ?: ?-?\d+/g) || []).map(function (x) { return x.replace(/\D/g, ''); }).join('|');
-    return { type: 'flash', sig: jets, cibles: cibles };
+    return { type: 'flash', effet: code === 'VT' ? 'VT' : undefined, sig: jets, cibles: cibles };
   }
   // Compétence Hurlement Effrayant (HE) : la cible fuit (réussi) ou est plus énervée (raté). Durée inconnue : 1 tour.
   function parseHurlement(txt) {
@@ -1481,11 +1482,11 @@
   function sendLancerNotice() {
     if (!/\/Play_a_ActionResult\.php$/.test(location.pathname) || !document.body) return;
     var txt = document.body.textContent.replace(/[\s\u00a0]+/g, ' ');
-    var fl = parseFlash(txt) || parseHurlement(txt), troll0 = playingTrollId();
+    var fl = parseFlash(txt) || parseFlash(txt, 'Vue Troubl\u00e9e', 'VT') || parseHurlement(txt), troll0 = playingTrollId();
     if (fl && !troll0) mhdBadge('Flash/Hurlement : troll introuvable, rien envoy\u00e9 sur WhatsApp', true);
     if (fl && troll0) {
       mhdPost(NOTIF_FLASH_URL, 'troll=' + troll0 + '&data=' + encodeURIComponent(JSON.stringify({ sig: fl.sig, effet: fl.effet || 'FA', cibles: fl.cibles })), function (ok) {
-        mhdBadge(ok ? (fl.effet === 'HE' ? 'Hurlement' : 'Flash Aveuglant') + ' signal\u00e9 sur WhatsApp' : 'Envoi WhatsApp impossible', !ok);
+        mhdBadge(ok ? (fl.effet === 'HE' ? 'Hurlement' : fl.effet === 'VT' ? 'Vue Troubl\u00e9e' : 'Flash Aveuglant') + ' signal\u00e9 sur WhatsApp' : 'Envoi WhatsApp impossible', !ok);
       });
       return;
     }
