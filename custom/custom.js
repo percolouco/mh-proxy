@@ -1795,7 +1795,7 @@
       var gv = gowapVueGet(d.id), vue = gv ? gv.v + gv.b : (d.vue || 0);
       var a = pm ? gowapAlerteOrdre(oc.textContent.trim(), +pm[1], +pm[2], +pm[3], vue) : (/^Arr[e\u00ea]t/i.test(oc.textContent.trim()) ? 'rouge' : '');
       if (!a) return;
-      oc.style.background = ALERTE_COULEURS[a]; oc.style.borderRadius = '3px'; oc.style.padding = '1px 6px'; oc.style.display = 'inline-block';
+      oc.style.background = ALERTE_COULEURS[a]; // fond seul : aucune autre propri\u00e9t\u00e9, la ligne reste \u00e0 sa place
       oc.title = a === 'rouge' ? 'Plus d\u2019ordre \u00e0 ex\u00e9cuter (Arr\u00eat)' : 'En d\u00e9placement vers sa destination, \u00e0 port\u00e9e de vue';
     });
   }
