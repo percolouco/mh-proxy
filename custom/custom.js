@@ -4761,7 +4761,7 @@
     if (!VUE_RE.test(location.pathname)) return;
     var troll = vueTrollId();
     if (!troll) return;
-    var TABLES = [['monstres', 'MONSTRES'], ['trolls', 'TROLLS'], ['tresors', 'TRESORS'], ['champignons', 'CHAMPIGNONS'], ['lieux', 'LIEUX']];
+    var TABLES = [['monstres', 'MONSTRES'], ['trolls', 'TROLLS'], ['tresors', 'TRESORS'], ['champignons', 'CHAMPIGNONS'], ['lieux', 'LIEUX'], ['cenotaphes', 'CENOTAPHES']];
     var num = function (td) { var t = td ? td.textContent.trim() : ''; return /^-?\d+$/.test(t) ? parseInt(t, 10) : null; };
     var nomDe = function (tr, ref, cat) {
       var a = tr.querySelector('td a.monstre');
