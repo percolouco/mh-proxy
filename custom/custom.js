@@ -2284,6 +2284,22 @@
   // Tresors : la liste vue sur Ma vue est envoyee au serveur MH (par troll, elle remplace la precedente) et reaffichee
   // sur la page Ordres d'un suivant (Equipement > Suivants > Ordres), au-dessus de la carte du trajet. Affichage seulement.
   var TRESORS_URL = '/_mhx/api/notif/tresors_vue.php';
+  // Grande vue (ex. 88 cases en horizontal, 44 en vertical : des milliers de lignes) : les repeintures p\u00e9riodiques des tableaux sont 5 fois
+  // plus espac\u00e9es au-dessus de VUE_GROSSE lignes, pour laisser l'interface respirer. Le nombre de lignes est recompt\u00e9 au plus toutes les 5 s.
+  var VUE_GROSSE = 1500, vueGrosse = false, vueGrosseT = 0;
+  function grosseVue() {
+    var t = Date.now();
+    if (t - vueGrosseT > 5000) {
+      vueGrosseT = t;
+      var n = 0;
+      ['monstres', 'trolls', 'tresors', 'champignons', 'lieux'].forEach(function (k) { var tb = document.getElementById('VUE_' + k); if (tb && tb.tBodies[0]) n += tb.tBodies[0].rows.length; });
+      vueGrosse = n > VUE_GROSSE;
+    }
+    return vueGrosse;
+  }
+  function tic(fn, ms) { // comme setInterval, mais espac\u00e9 sur une grande vue
+    (function boucle() { setTimeout(function () { try { fn(); } catch (e) { /* ignore */ } boucle(); }, grosseVue() ? ms * 5 : ms); })();
+  }
   function sendTresorsVue() {
     if (!/\/Play_vue2\.php$/.test(location.pathname)) return;
     // Grande vue : le tableau se remplit lentement. On n'envoie qu'une fois le nombre de lignes stable (2 relevés identiques, 2 s
@@ -3164,7 +3180,7 @@
     };
     ensure();
     load();
-    setInterval(function () { ensure(); paint(); }, 2000);
+    tic(function () { ensure(); paint(); }, 2000);
     setInterval(load, 120000);
   }
 
@@ -3536,7 +3552,7 @@
           perks = list;
         });
       });
-    setInterval(function () { ensureBtn(); paint(); appliqueFiltre(); }, 2000); // le tableau est retravaill\u00e9 apr\u00e8s le chargement
+    tic(function () { ensureBtn(); paint(); appliqueFiltre(); }, 2000); // le tableau est retravaill\u00e9 apr\u00e8s le chargement
   }
 
   // Page \u00ab Ma vue \u00bb : destination des Portails de T\u00e9l\u00e9portation connus (relev\u00e9e dans le r\u00e9sultat du sortil\u00e8ge, stock\u00e9e sur le serveur MH),
@@ -3610,7 +3626,7 @@
       if (troll) { try { localStorage.setItem('mhx-tp-alerte-' + troll, JSON.stringify({ t: Date.now(), l: inconnus })); } catch (e) { /* stockage indisponible */ } }
     };
     fetch(PORTAILS_URL, { referrerPolicy: 'no-referrer' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-      .then(function (m) { map = m; paint(); setInterval(paint, 2000); }); // le tableau est retravaill\u00e9 apr\u00e8s le chargement
+      .then(function (m) { map = m; paint(); tic(paint, 2000); }); // le tableau est retravaill\u00e9 apr\u00e8s le chargement
   }
 
   // Page de connexion (TurnStart.php) : alerte si la derni\u00e8re vue relev\u00e9e montrait une sortie de TP pas du groupe \u00e0 moins de TP_RAYON cases.
@@ -3708,7 +3724,7 @@
       }, function () {});
     };
     load();
-    setInterval(paint, 2000);
+    tic(paint, 2000);
     setInterval(function () { checked = {}; load(); }, 300000);
   }
 
@@ -3963,7 +3979,7 @@
       fetch(IDENT_URL + chunk.join(','), { referrerPolicy: 'no-referrer' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
         .then(function (m) { if (m) { Object.keys(m).forEach(function (k) { known[k] = m[k]; }); paint(); } });
     };
-    setInterval(function () { load(); paint(); }, 2000); // le tableau est retravaill\u00e9 apr\u00e8s le chargement
+    tic(function () { load(); paint(); }, 2000); // le tableau est retravaill\u00e9 apr\u00e8s le chargement
   }
 
   // Pages monstre / troll (MonsterView, PJView) : d\u00e9tail des lignes COMBAT du tableau des \u00e9v\u00e9nements (jets, r\u00e9sultat, d\u00e9g\u00e2ts...), tir\u00e9 des mails de
@@ -4703,7 +4719,8 @@
       essais++;
       var tables = TABLES.map(function (d) { return [d, document.getElementById('VUE_' + d[0])]; }).filter(function (x) { return x[1]; });
       var pret = tables.length && tables.every(function (x) { var tb = x[1].tBodies[0]; return tb && (tb.querySelector('td.ref') || tb.querySelector('tr.footable-empty')); });
-      var txt = document.body.textContent.replace(/\s+/g, ' ');
+      if (!pret) { if (essais < 30) setTimeout(tente, 500); return; } // le texte (gros sur une grande vue) n'est lu qu'une fois les tableaux pr\u00eats
+      var txt = (document.getElementById('infoTab') || document.body).textContent.replace(/\s+/g, ' ');
       var pos = /X\s*=\s*(-?\d+)\s*\|\s*Y\s*=\s*(-?\d+)\s*\|\s*N\s*=\s*(-?\d+)/.exec(txt);
       var porte = /porte actuellement \u00e0\s*(\d+)\s*cases horizontalement et\s*(\d+)\s*verticalement/.exec(txt);
       var lim = /limit\u00e9 \u00e0\s*(\d+)\s*cases horizontalement et\s*(\d+)\s*verticalement/.exec(txt);
@@ -4723,7 +4740,7 @@
         t.tBodies[0].querySelectorAll('tr').forEach(function (tr) {
           var ref = tr.querySelector('td.ref');
           if (!ref) return;
-          if (window.getComputedStyle(tr).display === 'none') { filtre = true; return; } // ligne masquee par un filtre
+          if (tr.hidden || tr.style.display === 'none' || tr.classList.contains('mhx-tfiltre-cache') || tr.classList.contains('footable-filtered')) { filtre = true; return; } // ligne masquee par un filtre (lecture directe : pas de getComputedStyle par ligne)
           var id = ref.textContent.trim(), px = num(tr.querySelector('td.x')), py = num(tr.querySelector('td.y')), pn = num(tr.querySelector('td.n'));
           if (!/^\d+$/.test(id) || px === null || py === null || pn === null) { bad = true; return; }
           rows.push([id, nomDe(tr, ref, d[1]), px, py, pn]);
@@ -4735,8 +4752,19 @@
         if (filtre) complet = false;
         cats[d[1]] = { r: rows, add: filtre };
       });
-      var corps = 'troll=' + troll + '&data=' + encodeURIComponent(JSON.stringify({ o: [+pos[1], +pos[2], +pos[3]], h: h, v: v, cats: cats, complet: complet }));
-      fetch(VUE_MAJ_URL, { method: 'POST', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: corps }).catch(function () {});
+      // Un POST par categorie (au lieu d'un seul gros envoi), l'un apres l'autre quand le navigateur est au repos. Le 1er paquet (rang 0) est soumis
+      // au delai minimum du serveur : s'il est refuse, les autres ne partent pas.
+      var noms = Object.keys(cats), idx = 0;
+      var suivant = function () {
+        if (idx >= noms.length) return;
+        var cat = noms[idx], un = {}; un[cat] = cats[cat];
+        var corps = 'troll=' + troll + '&rang=' + idx + '&data=' + encodeURIComponent(JSON.stringify({ o: [+pos[1], +pos[2], +pos[3]], h: h, v: v, cats: un, complet: complet }));
+        idx++;
+        fetch(VUE_MAJ_URL, { method: 'POST', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: corps })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) { if (!j || !j.ok) return; (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(suivant, { timeout: 2000 }); }, function () {});
+      };
+      suivant();
     };
     setTimeout(tente, 2500); // le jeu charge les tableaux apres l'ouverture de la page
   }
