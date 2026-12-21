@@ -4,6 +4,32 @@
   if (window.__mhx) return; // la page peut \u00eatre inject\u00e9e deux fois (voir nginx.conf)
   window.__mhx = true;
 
+  // ===== Grande vue : \u00ab Lieux charg\u00e9s \u00e0 l'ouverture : NON \u00bb (r\u00e9glage par troll, dans l'encart de Ma vue ; d\u00e9faut OUI = comportement du jeu) =====
+  // La liste des lieux est le plus gros fichier de Ma vue (plusieurs Mo pour une grande port\u00e9e). Quand le r\u00e9glage est sur NON, la demande de cette liste est
+  // redirig\u00e9e vers une liste vide (/_mhx/vue_vide.json) : la page se charge sans elle. Un bouton \u00ab Charger les lieux \u00bb recharge la page une fois avec les lieux.
+  // Lecture seule : aucune donn\u00e9e du jeu n'est modifi\u00e9e ; rien n'est envoy\u00e9 \u00e0 l'IT pour la cat\u00e9gorie Lieux tant qu'elle n'est pas charg\u00e9e.
+  var LIEUX_URL_RE = /json_vue\.php\?(?:[^#]*&)?w=lieux(?:&|$)/;
+  function lieuxDifferes(url) {
+    try {
+      var m = /[?&]t=(\d+)/.exec(url || '');
+      if (!m || localStorage.getItem('mhx-vue-lieux-' + m[1]) !== '0') return false;
+      return sessionStorage.getItem('mhx-lieux-une-fois') !== m[1];
+    } catch (e) { return false; }
+  }
+  try {
+    var xhrOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      try {
+        if (typeof url === 'string' && /\/Play_vue2\.php$/.test(location.pathname) && LIEUX_URL_RE.test(url) && !/json_vue\.php\?c(?:&|$)/.test(url) && lieuxDifferes(url)) {
+          window.__mhxLieuxVides = true;
+          arguments[1] = '/_mhx/vue_vide.json';
+        }
+      } catch (e) { /* on laisse la requ\u00eate d'origine */ }
+      return xhrOpen.apply(this, arguments);
+    };
+    window.addEventListener('load', function () { try { sessionStorage.removeItem('mhx-lieux-une-fois'); } catch (e) { /* ignore */ } });
+  } catch (e) { /* XMLHttpRequest indisponible */ }
+
   // Bouton « IT » dans le menu de gauche (sous « Ma vue ») : ouvre la page
   // tactique de mh.percolouco.com dans le cadre de contenu (le <base target="Contenu"> du menu s'applique).
   function addItButton() {
@@ -819,6 +845,7 @@
   function vueSetLocal(nom, val) {
     try { localStorage.setItem('mhx-vue-' + nom + '-' + (vueTrollId() || 'inconnu'), val); } catch (e) { /* stockage indisponible */ }
   }
+  function lieuxVides() { return !!window.__mhxLieuxVides; } // la liste des lieux a \u00e9t\u00e9 remplac\u00e9e par une liste vide sur cette page
   function vueEnabled() { return !VUE_RE.test(location.pathname) || vueLocal('on') !== '0'; }
   function vueBlocsOuverts() { return vueLocal('blocs') !== '0'; }
   function vueSave(corps, done) {
@@ -896,10 +923,19 @@
     });
     var li2 = mkLi('mhx-vueblocs', 'Blocs ouverts \u00e0 l\'ouverture : ' + (blocs ? 'OUI' : 'NON'), sw2);
     lab2 = li2.firstChild;
+    var lieuxOn = vueLocal('lieux') !== '0', lab3 = null;
+    var sw3 = mkSwitch(lieuxOn, 'Lieux charg\u00e9s \u00e0 l\'ouverture : cliquer pour ne pas les charger (page plus l\u00e9g\u00e8re)', 'Lieux non charg\u00e9s \u00e0 l\'ouverture : cliquer pour les charger', function () {
+      vueSetLocal('lieux', lieuxOn ? '0' : '1');
+      this.disabled = true;
+      location.reload();
+    });
+    var li3 = mkLi('mhx-vuelieux', 'Lieux charg\u00e9s \u00e0 l\'ouverture : ' + (lieuxOn ? 'OUI' : 'NON'), sw3);
+    lab3 = li3.firstChild;
     var ligne = document.createElement('li');
     ligne.id = 'mhx-vueswitch';
     ligne.appendChild(li1);
     ligne.appendChild(li2);
+    ligne.appendChild(li3);
     // dans l'encart d'informations sous le titre (liste \u00ab Ma position actuelle... \u00bb), sinon sous le titre
     var ul = document.querySelector('#infoTab ul');
     if (ul) ul.appendChild(ligne);
@@ -2299,6 +2335,29 @@
   }
   function tic(fn, ms) { // comme setInterval, mais espac\u00e9 sur une grande vue
     (function boucle() { setTimeout(function () { try { fn(); } catch (e) { /* ignore */ } boucle(); }, grosseVue() ? ms * 5 : ms); })();
+  }
+  // Page Ma vue : quand les lieux n'ont pas \u00e9t\u00e9 charg\u00e9s, bouton pour les charger (recharge la page une fois avec les lieux)
+  function addLieuxBouton() {
+    if (!/\/Play_vue2\.php$/.test(location.pathname)) return;
+    var essais = 0;
+    (function run() {
+      if (!lieuxVides()) return;
+      var t = document.getElementById('VUE_lieux');
+      if (!t) { if (++essais < 40) setTimeout(run, 500); return; }
+      if (document.getElementById('mhx-lieux-bouton')) return;
+      var d = document.createElement('div');
+      d.id = 'mhx-lieux-bouton';
+      d.style.cssText = 'margin:6px 0;padding:6px 8px;border:1px solid #c9a227;background:#fff8dc;color:#333;';
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'mh_form_submit'; b.textContent = 'Charger les lieux';
+      b.addEventListener('click', function () {
+        try { sessionStorage.setItem('mhx-lieux-une-fois', vueTrollId() || ''); } catch (e) { /* ignore */ }
+        b.disabled = true; location.reload();
+      });
+      d.appendChild(document.createTextNode('Les lieux ne sont pas charg\u00e9s (r\u00e9glage \u00ab Lieux charg\u00e9s \u00e0 l\'ouverture : NON \u00bb) : cette liste est vide, ce n\'est pas l\'\u00e9tat r\u00e9el de ta vue. '));
+      d.appendChild(b);
+      t.parentNode.insertBefore(d, t);
+    })();
   }
   function sendTresorsVue() {
     if (!/\/Play_vue2\.php$/.test(location.pathname)) return;
@@ -4697,6 +4756,7 @@
   // si un filtre est actif (MZ, filtres du proxy, " Mais n'affiche pas ") la categorie est en " ajout seulement " ; le serveur ne supprime
   // que les lignes de la meme categorie situees dans le carre affiche (limite de vue) et absentes de la page.
   var VUE_MAJ_URL = '/_mhx/api/notif/vue_maj.php';
+  function d0Lieux(d) { return d[0] === 'lieux'; }
   function sendVueMaj() {
     if (!VUE_RE.test(location.pathname)) return;
     var troll = vueTrollId();
@@ -4717,7 +4777,7 @@
     var essais = 0;
     var tente = function () {
       essais++;
-      var tables = TABLES.map(function (d) { return [d, document.getElementById('VUE_' + d[0])]; }).filter(function (x) { return x[1]; });
+      var tables = TABLES.map(function (d) { return [d, document.getElementById('VUE_' + d[0])]; }).filter(function (x) { return x[1] && !(d0Lieux(x[0]) && lieuxVides()); }); // lieux non charg\u00e9s : jamais envoy\u00e9s (le serveur y verrait une liste vide)
       var pret = tables.length && tables.every(function (x) { var tb = x[1].tBodies[0]; return tb && (tb.querySelector('td.ref') || tb.querySelector('tr.footable-empty')); });
       if (!pret) { if (essais < 30) setTimeout(tente, 500); return; } // le texte (gros sur une grande vue) n'est lu qu'une fois les tableaux pr\u00eats
       var txt = (document.getElementById('infoTab') || document.body).textContent.replace(/\s+/g, ' ');
@@ -4872,7 +4932,7 @@
     appel(null);
   }
 
-  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('suivants_ordre_couleur') && addOrdreCouleur(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_secouer_gt') && addSecouerGT(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('commandes_lien') && addCommandesLien(); feat('enchant_auto') && addEnchantAuto(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
+  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); addLieuxBouton(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('suivants_ordre_couleur') && addOrdreCouleur(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_secouer_gt') && addSecouerGT(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('commandes_lien') && addCommandesLien(); feat('enchant_auto') && addEnchantAuto(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
   function init() { try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } featLoad(demarrer); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
