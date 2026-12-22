@@ -119,7 +119,7 @@
             i++;
             return fetch(VUE_MAJ_URL, { method: 'POST', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: corps })
               .then(function (r) { return r.ok ? r.json() : null; })
-              .then(function (jj) { if (!jj || !jj.ok) throw new Error('envoi refus\u00e9 par l\u2019IT (' + ((jj && jj.raison) || 'erreur') + ')'); return envoyer(); });
+              .then(function (jj) { if (!jj || !jj.ok) throw new Error('envoi refus\u00e9 par l\u2019IT (' + ((jj && jj.raison) || 'erreur') + (jj && jj.age != null ? ' : derni\u00e8re mise \u00e0 jour il y a ' + jj.age + ' s, d\u00e9lai minimum ' + jj.delai + ' s entre deux envois \u2192 r\u00e9essaie dans ' + Math.max(1, jj.attendre) + ' s' : '') + ')'); return envoyer(); });
           };
           return envoyer();
         });
