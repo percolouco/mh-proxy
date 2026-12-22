@@ -1666,16 +1666,18 @@
   function addEnchantAuto() {
     if (!/\/Play_a_ActionResult\.php$/.test(location.pathname) || !document.body || document.getElementById('mhx-ench-auto')) return;
     var txt = document.body.textContent.replace(/[\s\u00a0]+/g, ' '), ench = parseEnchant(txt), troll = playingTrollId();
-    if (!ench || !troll) return;
+    var accepte = !ench && /votre objet devient \u00e0 son tour brillant/.test(txt) && /un bel enchantement pour vous/.test(txt); // page r\u00e9sultat de l'acceptation
+    if ((!ench && !accepte) || !troll) return;
     var lm = /Ce lieu est situ.{1,3} en X=(-?\d+) - Y=(-?\d+) - N=(-?\d+)/.exec(txt);
-    var d = { kind: ench.type === 'tabassage' ? 'tabassage' : 'propose', objet: ench.objet || '', magie: ench.magie || '', annule: !!ench.annule, lieu: lm ? 'X=' + lm[1] + '|Y=' + lm[2] + '|N=' + lm[3] : '' };
-    if (!d.magie && !d.annule) return; // rien \u00e0 enregistrer (ex. tabassage sans issue lue)
+    if (accepte) ench = { type: 'accepte' };
+    var d = { kind: ench.type === 'tabassage' ? 'tabassage' : (ench.type === 'accepte' ? 'accepte' : 'propose'), objet: ench.objet || '', magie: ench.magie || '', annule: !!ench.annule, lieu: lm ? 'X=' + lm[1] + '|Y=' + lm[2] + '|N=' + lm[3] : '' };
+    if (!d.magie && !d.annule && !accepte) return; // rien \u00e0 enregistrer (ex. tabassage sans issue lue)
     var marker = document.createElement('span'); marker.id = 'mhx-ench-auto'; marker.style.display = 'none'; document.body.appendChild(marker);
     fetch(ENCH_AUTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'troll=' + encodeURIComponent(troll) + '&data=' + encodeURIComponent(JSON.stringify(d)), referrerPolicy: 'no-referrer' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j || !j.ok || j.action === 'deja') return;
-        setTimeout(function () { mhdBadge(j.action === 'annule' ? 'Suivi des enchantements : commande archiv\u00e9e (annul\u00e9e)' : 'Suivi des enchantements : template ' + (j.template || '') + ' not\u00e9', false); }, 2500);
+        setTimeout(function () { mhdBadge(j.action === 'valide' ? 'Suivi des enchantements : commande valid\u00e9e (template ' + (j.template || '') + ')' : j.action === 'annule' ? 'Suivi des enchantements : commande archiv\u00e9e (annul\u00e9e)' : 'Suivi des enchantements : template ' + (j.template || '') + ' not\u00e9', false); }, 2500);
       }, function () { /* serveur MH injoignable : rien */ });
   }
   function sendLancerNotice() {
