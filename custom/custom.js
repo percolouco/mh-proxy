@@ -8,6 +8,9 @@
   // La liste des lieux est le plus gros fichier de Ma vue (plusieurs Mo pour une grande port\u00e9e). Quand le r\u00e9glage est sur NON, la demande de cette liste est
   // redirig\u00e9e vers une liste vide (/_mhx/vue_vide.json) : la page se charge sans elle. Un bouton \u00ab Charger les lieux \u00bb recharge la page une fois avec les lieux.
   // Lecture seule : aucune donn\u00e9e du jeu n'est modifi\u00e9e ; rien n'est envoy\u00e9 \u00e0 l'IT pour la cat\u00e9gorie Lieux tant qu'elle n'est pas charg\u00e9e.
+  // ===== Vue enti\u00e8re : page Ma vue ouverte en cadre cach\u00e9 par le bouton du menu (#mhx-collecte) : aucune liste n'est charg\u00e9e dans la page (listes vides) =====
+  var COLLECTE = false;
+  try { COLLECTE = window.parent !== window && /\/Play_vue2\.php$/.test(location.pathname) && /(?:^|&)mhx-collecte(?:&|$)/.test(location.hash.slice(1)); } catch (e) { COLLECTE = false; }
   var LIEUX_URL_RE = /json_vue\.php\?(?:[^#]*&)?w=lieux(?:&|$)/;
   function lieuxDifferes(url) {
     try {
@@ -20,6 +23,7 @@
     var xhrOpen = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (method, url) {
       try {
+        if (COLLECTE && typeof url === 'string' && /json_vue\.php\?(?:[^#]*&)?w=[a-z]+/.test(url) && !/json_vue\.php\?c(?:&|$)/.test(url)) { arguments[1] = '/_mhx/vue_vide.json'; return xhrOpen.apply(this, arguments); }
         if (typeof url === 'string' && /\/Play_vue2\.php$/.test(location.pathname) && LIEUX_URL_RE.test(url) && !/json_vue\.php\?c(?:&|$)/.test(url) && lieuxDifferes(url)) {
           window.__mhxLieuxVides = true;
           arguments[1] = '/_mhx/vue_vide.json';
@@ -29,6 +33,138 @@
     };
     window.addEventListener('load', function () { try { sessionStorage.removeItem('mhx-lieux-une-fois'); } catch (e) { /* ignore */ } });
   } catch (e) { /* XMLHttpRequest indisponible */ }
+
+  // ===== Menu : bouton \u00ab Vue enti\u00e8re \u2192 IT \u00bb (r\u00e9gl\u00e9 par l'option menu_vue_entiere) =====
+  // Au clic (apr\u00e8s confirmation) : la page Ma vue est ouverte dans un cadre cach\u00e9 SANS charger ses listes ; le cadre note la limite de vue actuelle,
+  // la met \u00e0 99/99 (le jeu plafonne \u00e0 la vraie port\u00e9e du troll), lit les listes (json_vue.php), les envoie \u00e0 l'IT, puis REMET la limite d'origine,
+  // et le menu affiche un message. R\u00e9glage de jeu modifi\u00e9 \u00e0 la demande de Perco (2026-12-22), uniquement la limite de la vue ; aucune action ne co\u00fbte de PA.
+  var COLLECTE_CAT = [['monstres', 'MONSTRES'], ['trolls', 'TROLLS'], ['tresors', 'TRESORS'], ['champignons', 'CHAMPIGNONS'], ['lieux', 'LIEUX'], ['cenotaphes', 'CENOTAPHES']];
+  function limitePoster(h, v) {
+    return fetch('/mountyhall/MH_Play/Play_vue2.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'v_h=' + encodeURIComponent(h) + '&v_v=' + encodeURIComponent(v) + '&v_l=' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+  }
+  function limiteLue(html) { // valeurs des champs Limiter la vue dans la page renvoy\u00e9e
+    var d = new DOMParser().parseFromString(html, 'text/html'), h = d.querySelector('input[name=v_h]'), v = d.querySelector('input[name=v_v]');
+    return { doc: d, h: h ? h.value : null, v: v ? v.value : null };
+  }
+  function limiteRemettre(h, v, essais) { // remet la limite d'origine et la v\u00e9rifie (2 essais)
+    return limitePoster(h, v).then(function (html) {
+      var l = limiteLue(html);
+      if (l.h === String(h) && l.v === String(v)) return true;
+      if (essais > 1) return false;
+      return limiteRemettre(h, v, essais + 1);
+    }, function () { return essais > 1 ? false : limiteRemettre(h, v, essais + 1); });
+  }
+  function collecter() { // dans le cadre cach\u00e9 (page Ma vue sans ses listes)
+    var troll = vueTrollId();
+    var fin = function (ok, msg) { try { window.parent.postMessage({ mhx: 'collecte', ok: ok, msg: msg }, location.origin); } catch (e) { /* ignore */ } };
+    var essai = 0;
+    var go = function () {
+      var f = document.querySelector('input[name=v_h]'), g = document.querySelector('input[name=v_v]');
+      if (!troll || !f || !g || !document.getElementById('infoTab') || !/porte actuellement/.test(document.getElementById('infoTab').textContent)) { if (++essai < 40) { setTimeout(go, 500); return; } fin(false, 'Page Ma vue non reconnue : rien n\u2019a \u00e9t\u00e9 modifi\u00e9.'); return; }
+      var h0 = f.value, v0 = g.value;
+      if (!/^\d{1,3}$/.test(h0) || !/^\d{1,3}$/.test(v0)) { fin(false, 'Limite de vue illisible : rien n\u2019a \u00e9t\u00e9 modifi\u00e9.'); return; }
+      var cle = 'mhx-vue-restaure-' + troll;
+      try { localStorage.setItem(cle, JSON.stringify({ h: h0, v: v0, t: Date.now() })); } catch (e) { /* stockage indisponible */ }
+      var bilan = [], erreur = null, mod = false;
+      var restaurer = function () {
+        if (!mod) { try { localStorage.removeItem(cle); } catch (e) { /* ignore */ } return Promise.resolve(true); }
+        return limiteRemettre(h0, v0, 1).then(function (ok) { if (ok) { try { localStorage.removeItem(cle); } catch (e) { /* ignore */ } } return ok; });
+      };
+      var cloturer = function () {
+        return restaurer().then(function (ok) {
+          var r = ok ? 'Ta limite de vue est remise \u00e0 ' + h0 + ' / ' + v0 + '.' : 'ATTENTION : ta limite de vue n\u2019a pas pu \u00eatre remise \u00e0 ' + h0 + ' / ' + v0 + ' : remets-la \u00e0 la main (Limiter ma vue).';
+          if (erreur) fin(false, '\u00c9chec : ' + erreur + '\n' + r);
+          else fin(ok, 'Vue mise \u00e0 jour dans l\u2019IT (' + bilan.join(', ') + ').\n' + r);
+        });
+      };
+      var d = document, info = d.getElementById('infoTab'); // position et port\u00e9e lues dans la page du cadre, avant de changer la limite
+      mod = true;
+      limitePoster(99, 99).then(function () {
+        var info2 = null, txt = info ? info.textContent.replace(/\s+/g, ' ') : '';
+        var pos = /X\s*=\s*(-?\d+)\s*\|\s*Y\s*=\s*(-?\d+)\s*\|\s*N\s*=\s*(-?\d+)/.exec(txt);
+        var porte = /porte actuellement \u00e0\s*(\d+)\s*cases horizontalement et\s*(\d+)\s*verticalement/.exec(txt);
+        var lim = /limit\u00e9 \u00e0\s*(\d+)\s*cases horizontalement et\s*(\d+)\s*verticalement/.exec(txt);
+        if (!pos || !porte) throw new Error('encart de la vue illisible');
+        var hh = parseInt(porte[1], 10), vv = parseInt(porte[2], 10);
+        if (lim) { hh = Math.min(hh, parseInt(lim[1], 10)); vv = Math.min(vv, parseInt(lim[2], 10)); }
+        var tout = false; // filtres d'affichage du jeu : la liste n'est pas la vue compl\u00e8te
+        d.querySelectorAll('li').forEach(function (li) { var t = li.textContent.replace(/\s+/g, ' ').trim(); if (/^Mais n.affiche pas/.test(t) && t.replace(/^Mais n.affiche pas\s*:?/, '').trim() !== '') tout = true; });
+        var cats = {}, idx = 0;
+        var lire = function () {
+          if (idx >= COLLECTE_CAT.length) return Promise.resolve();
+          var w = COLLECTE_CAT[idx][0], C = COLLECTE_CAT[idx][1]; idx++;
+          return fetch('/mountyhall/MH_PageUtils/Services/json_vue.php?w=' + w + '&t=' + troll, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.text(); })
+            .then(function (t) {
+              var j; try { j = JSON.parse(t); } catch (e) { throw new Error('liste ' + w + ' illisible (' + t.slice(0, 12) + ')'); }
+              var out = [], vus = {};
+              (j || []).forEach(function (x) {
+                var v = x && x.value; if (!v) return;
+                var id = String(v.id);
+                if (!/^\d{1,12}$/.test(id) || vus[id] || !Number.isInteger(v.x) || !Number.isInteger(v.y) || !Number.isInteger(v.n)) return;
+                vus[id] = 1;
+                var nom = v.nom && v.nom.options && v.nom.options.sortValue ? String(v.nom.options.sortValue) : (v.nom && v.nom.value ? String(v.nom.value).replace(/<[^>]*>/g, '') : '');
+                out.push([id, nom.trim().slice(0, 255), v.x, v.y, v.n]);
+              });
+              cats[C] = { r: out, add: tout }; bilan.push(w + ' ' + out.length);
+            }).then(lire);
+        };
+        return lire().then(function () {
+          var noms = Object.keys(cats), i = 0;
+          var envoyer = function () {
+            if (i >= noms.length) return Promise.resolve();
+            var cat = noms[i], un = {}; un[cat] = cats[cat];
+            var corps = 'troll=' + troll + '&rang=' + i + '&data=' + encodeURIComponent(JSON.stringify({ o: [+pos[1], +pos[2], +pos[3]], h: hh, v: vv, cats: un, complet: !tout }));
+            i++;
+            return fetch(VUE_MAJ_URL, { method: 'POST', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: corps })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (jj) { if (!jj || !jj.ok) throw new Error('envoi refus\u00e9 par l\u2019IT (' + ((jj && jj.raison) || 'erreur') + ')'); return envoyer(); });
+          };
+          return envoyer();
+        });
+      }).then(null, function (e) { erreur = String(e && e.message || e); }).then(cloturer);
+    };
+    go();
+  }
+  function restaurerLimiteOubliee() { // filet de s\u00e9curit\u00e9 : si un cadre a \u00e9t\u00e9 interrompu, la limite d'origine est remise (menu, au chargement)
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!/^mhx-vue-restaure-\d+$/.test(k || '')) continue;
+        var o = JSON.parse(localStorage.getItem(k) || '{}');
+        if (!o || !/^\d{1,3}$/.test(o.h || '') || !/^\d{1,3}$/.test(o.v || '')) { localStorage.removeItem(k); continue; }
+        if (Date.now() - (o.t || 0) < 240000) continue;
+        (function (cle, h, v) { limiteRemettre(h, v, 1).then(function (ok) { if (ok) { try { localStorage.removeItem(cle); } catch (e) { /* ignore */ } } }); })(k, o.h, o.v);
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function addVueEntiere() {
+    if (!/\/Play_menu\.php$/.test(location.pathname) || document.getElementById('mhx-vue-entiere')) return;
+    var fav = document.getElementById('favoris'); if (!fav) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'mhx-vue-entiere'; b.textContent = 'Vue enti\u00e8re \u2192 IT';
+    b.title = 'Envoie ta vue compl\u00e8te \u00e0 l\u2019IT sans l\u2019afficher : ta limite de vue est mise au maximum quelques secondes puis remise comme avant';
+    b.addEventListener('click', function () {
+      if (b.disabled) return;
+      if (!window.confirm('Envoyer ta vue enti\u00e8re \u00e0 l\u2019IT ?\n\nTa limite de vue sera mise au maximum quelques secondes, puis remise comme avant. Rien n\u2019est affich\u00e9 (la vue n\u2019est pas charg\u00e9e dans la page).')) return;
+      b.disabled = true; b.textContent = 'Envoi en cours\u2026';
+      var fr = document.createElement('iframe'); fr.id = 'mhx-collecte-frame'; fr.setAttribute('aria-hidden', 'true');
+      fr.style.cssText = 'position:absolute;width:1px;height:1px;border:0;visibility:hidden';
+      var fini = false, tmo = null;
+      var clore = function (msg) {
+        if (fini) return; fini = true; clearTimeout(tmo); window.removeEventListener('message', ecoute);
+        if (fr.parentNode) fr.parentNode.removeChild(fr);
+        b.disabled = false; b.textContent = 'Vue enti\u00e8re \u2192 IT';
+        window.alert(msg);
+      };
+      var ecoute = function (ev) { if (ev.origin === location.origin && ev.data && ev.data.mhx === 'collecte') clore(ev.data.msg || (ev.data.ok ? 'Termin\u00e9.' : '\u00c9chec.')); };
+      window.addEventListener('message', ecoute);
+      tmo = setTimeout(function () { clore('D\u00e9lai d\u00e9pass\u00e9 : v\u00e9rifie ta limite de vue (Limiter ma vue). Elle sera remise automatiquement si besoin dans quelques minutes.'); }, 150000);
+      fr.src = '/mountyhall/MH_Play/Play_vue2.php#mhx-collecte';
+      document.body.appendChild(fr);
+    });
+    fav.appendChild(b);
+  }
 
   // Bouton « IT » dans le menu de gauche (sous « Ma vue ») : ouvre la page
   // tactique de mh.percolouco.com dans le cadre de contenu (le <base target="Contenu"> du menu s'applique).
@@ -4657,7 +4793,8 @@
     ['Menu', [
       ['menu_it', 'Bouton \u00ab IT \u00bb'],
       ['menu_pistage', 'Image des points cardinaux (pistage)'],
-      ['menu_ecuyers', 'Liens vers les \u00e9cuyers']
+      ['menu_ecuyers', 'Liens vers les \u00e9cuyers'],
+      ['menu_vue_entiere', 'Bouton \u00ab Vue enti\u00e8re \u2192 IT \u00bb : envoie ta vue compl\u00e8te \u00e0 l\u2019IT sans l\u2019afficher (limite de vue mise au maximum quelques secondes, puis remise comme avant)']
     ]]
   ];
   var FEAT_KEY = 'mhx-features', FEAT_URL = '/_mhx/api/notif/prefs_features.php';
@@ -4932,7 +5069,7 @@
     appel(null);
   }
 
-  function demarrer() { addLoginGarde(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); addLieuxBouton(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('suivants_ordre_couleur') && addOrdreCouleur(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_secouer_gt') && addSecouerGT(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('commandes_lien') && addCommandesLien(); feat('enchant_auto') && addEnchantAuto(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
+  function demarrer() { if (COLLECTE) { collecter(); return; } addLoginGarde(); restaurerLimiteOubliee(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); addLieuxBouton(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('menu_vue_entiere') && addVueEntiere(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('suivants_ordre_couleur') && addOrdreCouleur(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_secouer_gt') && addSecouerGT(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('commandes_lien') && addCommandesLien(); feat('enchant_auto') && addEnchantAuto(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
   function init() { try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } featLoad(demarrer); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
