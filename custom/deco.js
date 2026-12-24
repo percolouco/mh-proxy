@@ -95,7 +95,7 @@
         window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(poser, 250); });
     }
 
-    /* ---------- Flocons pousses par la souris (ou le doigt) ---------- */
+    /* ---------- Flocons : ils tombent, avec un leger balancement ---------- */
     // Vrais cristaux a six branches, dessines une fois puis recopies (3 modeles).
     function cristal(barbes) {
         var c = document.createElement('canvas'), t = 64;
@@ -124,7 +124,7 @@
         cv.id = 'deco-neige';
         cv.setAttribute('aria-hidden', 'true');
         document.body.appendChild(cv);
-        var ctx = cv.getContext('2d'), L, H, flocons = [], vx = 0, vy = 0, px = null, py = null;
+        var ctx = cv.getContext('2d'), L, H, flocons = [];
         var modeles = [cristal([[17, 10]]), cristal([[12, 8], [21, 7]]), cristal([[9, 6], [17, 11], [24, 4]])];
         function taille() {
             var r = window.devicePixelRatio || 1;
@@ -138,24 +138,15 @@
             flocons.push({ x: Math.random() * L, y: Math.random() * H, p: 0.4 + Math.random() * 0.8, f: Math.random() * 6.28,
                 m: i % 3, a: Math.random() * 6.28, r: (Math.random() - 0.5) * 0.03 });
         }
-        function borne(v) { return Math.max(-6, Math.min(6, v)); }
-        window.addEventListener('pointermove', function (e) {
-            if (px !== null) { vx = borne(vx + (e.clientX - px) * 0.05); vy = borne(vy + (e.clientY - py) * 0.05); }
-            px = e.clientX; py = e.clientY;
-        }, { passive: true });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) {
-            document.addEventListener(n, function () { px = py = null; });
-        });
         var avant = 0;
         (function image(t) {
             var k = Math.min(3, (t - avant) / 16.7 || 1);
             avant = t;
-            vx *= Math.pow(0.975, k); vy *= Math.pow(0.975, k);
             ctx.clearRect(0, 0, L, H);
             flocons.forEach(function (o) {
                 o.f += 0.02 * k;
-                o.x = (o.x + (vx * o.p + Math.sin(o.f) * 0.35) * k + L) % L;
-                o.y = (o.y + (0.7 + vy) * o.p * k + H) % H;
+                o.x = (o.x + Math.sin(o.f) * 0.35 * k + L) % L;
+                o.y = (o.y + 0.7 * o.p * k) % H;
                 o.a += o.r * k;
                 var d = 6 + o.p * 11;
                 ctx.save();
