@@ -96,12 +96,36 @@
     }
 
     /* ---------- Flocons pousses par la souris (ou le doigt) ---------- */
+    // Vrais cristaux a six branches, dessines une fois puis recopies (3 modeles).
+    function cristal(barbes) {
+        var c = document.createElement('canvas'), t = 64;
+        c.width = c.height = t;
+        var g = c.getContext('2d');
+        g.translate(t / 2, t / 2);
+        g.lineCap = 'round';
+        g.beginPath();
+        for (var i = 0; i < 6; i++) {
+            var a = i * Math.PI / 3, ux = Math.cos(a), uy = Math.sin(a);
+            g.moveTo(0, 0); g.lineTo(ux * 28, uy * 28);
+            for (var j = 0; j < barbes.length; j++) {
+                var d = barbes[j][0], l = barbes[j][1];
+                [-1, 1].forEach(function (sens) {
+                    var b = a + sens * Math.PI / 4;
+                    g.moveTo(ux * d, uy * d); g.lineTo(ux * d + Math.cos(b) * l, uy * d + Math.sin(b) * l);
+                });
+            }
+        }
+        g.strokeStyle = 'rgba(70,120,180,.75)'; g.lineWidth = 6.5; g.stroke();
+        g.strokeStyle = '#fff'; g.lineWidth = 3.2; g.stroke();
+        return c;
+    }
     function neige() {
         var cv = document.createElement('canvas');
         cv.id = 'deco-neige';
         cv.setAttribute('aria-hidden', 'true');
         document.body.appendChild(cv);
         var ctx = cv.getContext('2d'), L, H, flocons = [], vx = 0, vy = 0, px = null, py = null;
+        var modeles = [cristal([[17, 10]]), cristal([[12, 8], [21, 7]]), cristal([[9, 6], [17, 11], [24, 4]])];
         function taille() {
             var r = window.devicePixelRatio || 1;
             L = window.innerWidth; H = window.innerHeight;
@@ -110,8 +134,9 @@
         }
         taille();
         window.addEventListener('resize', taille);
-        for (var i = 0, n = L < 700 ? 45 : 90; i < n; i++) {
-            flocons.push({ x: Math.random() * L, y: Math.random() * H, p: 0.4 + Math.random() * 0.8, f: Math.random() * 6.28 });
+        for (var i = 0, n = L < 700 ? 28 : 55; i < n; i++) {
+            flocons.push({ x: Math.random() * L, y: Math.random() * H, p: 0.4 + Math.random() * 0.8, f: Math.random() * 6.28,
+                m: i % 3, a: Math.random() * 6.28, r: (Math.random() - 0.5) * 0.03 });
         }
         function borne(v) { return Math.max(-6, Math.min(6, v)); }
         window.addEventListener('pointermove', function (e) {
@@ -127,16 +152,17 @@
             avant = t;
             vx *= Math.pow(0.975, k); vy *= Math.pow(0.975, k);
             ctx.clearRect(0, 0, L, H);
-            ctx.fillStyle = '#fff';
-            ctx.strokeStyle = 'rgba(80,115,160,.55)';
-            ctx.lineWidth = 0.8;
             flocons.forEach(function (o) {
                 o.f += 0.02 * k;
                 o.x = (o.x + (vx * o.p + Math.sin(o.f) * 0.35) * k + L) % L;
                 o.y = (o.y + (0.7 + vy) * o.p * k + H) % H;
-                ctx.beginPath();
-                ctx.arc(o.x, o.y, 1.2 + o.p * 1.8, 0, 6.2832);
-                ctx.fill(); ctx.stroke();
+                o.a += o.r * k;
+                var d = 6 + o.p * 11;
+                ctx.save();
+                ctx.translate(o.x, o.y);
+                ctx.rotate(o.a);
+                ctx.drawImage(modeles[o.m], -d / 2, -d / 2, d, d);
+                ctx.restore();
             });
             requestAnimationFrame(image);
         })(0);
