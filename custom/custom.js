@@ -3,6 +3,7 @@
 (function () {
   if (window.__mhx) return; // la page peut \u00eatre inject\u00e9e deux fois (voir nginx.conf)
   window.__mhx = true;
+  try { var dk = document.createElement('script'); dk.src = '/_mhx/deco.js'; (document.head || document.documentElement).appendChild(dk); } catch (e) { /* d\u00e9cor facultatif */ }
 
   // ===== Grande vue : \u00ab Lieux charg\u00e9s \u00e0 l'ouverture : NON \u00bb (r\u00e9glage par troll, dans l'encart de Ma vue ; d\u00e9faut OUI = comportement du jeu) =====
   // La liste des lieux est le plus gros fichier de Ma vue (plusieurs Mo pour une grande port\u00e9e). Quand le r\u00e9glage est sur NON, la demande de cette liste est
