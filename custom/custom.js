@@ -4756,7 +4756,8 @@
       ['vue_trolls_etat', 'Colonnes PA / PV / DLA des trolls'],
       ['vue_sacro', 'Clic sur les PV d\u2019un troll pour demander un sacro'],
       ['vue_cumuls', 'Bouton \u00ab Cumuls du groupe \u00bb : heures de cumul (et forces de frappe d\u2019un troll \u00ab trigger \u00bb) envoy\u00e9es sur WhatsApp'],
-      ['vue_maj_it', 'Mise \u00e0 jour de ta vue dans l\u2019IT quand tu ouvres Ma vue (partielle si filtres, rien de supprim\u00e9 hors du cadre affich\u00e9)']
+      ['vue_maj_it', 'Mise \u00e0 jour de ta vue dans l\u2019IT quand tu ouvres Ma vue (partielle si filtres, rien de supprim\u00e9 hors du cadre affich\u00e9)'],
+      ['vue_historique', 'Historique de ta vue (48 h, d\u00e9coch\u00e9 par d\u00e9faut) : garde monstres et trolls \u00e0 chaque ouverture de Ma vue, pour l\u2019onglet \u00ab Mouvements \u00bb de la Vue 2D (IT). N\u00e9cessite la case du dessus.', true]
     ]],
     ['Pages monstre et troll', [
       ['evenements_scriz', '\u00c9v\u00e9nements r\u00e9\u00e9crits au format SCIZ (jets, d\u00e9g\u00e2ts, r\u00e9sistance\u2026)'],
@@ -4801,13 +4802,16 @@
     ]]
   ];
   var FEAT_KEY = 'mhx-features', FEAT_URL = '/_mhx/api/notif/prefs_features.php';
+  var FEAT_ON_KEY = 'mhx-features-on'; // options d\u00e9coch\u00e9es par d\u00e9faut : liste de celles qui ont \u00e9t\u00e9 activ\u00e9es, par troll
+  function featOn(troll) { try { var c = JSON.parse(localStorage.getItem(FEAT_ON_KEY) || '{}')[troll]; return Array.isArray(c) ? c : []; } catch (e) { return []; } }
+  function featSetOn(troll, liste) { try { var c = JSON.parse(localStorage.getItem(FEAT_ON_KEY) || '{}'); c[troll] = liste; localStorage.setItem(FEAT_ON_KEY, JSON.stringify(c)); } catch (e) { /* stockage indisponible */ } }
   function featCache() { try { return JSON.parse(localStorage.getItem(FEAT_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function featOff(troll) { var c = featCache()[troll]; return Array.isArray(c) ? c : null; }
   function featSetCache(troll, liste) { try { var c = featCache(); c[troll] = liste; localStorage.setItem(FEAT_KEY, JSON.stringify(c)); } catch (e) { /* stockage indisponible */ } }
   function feat(k) { var t = currentTrollId(), l = t ? featOff(t) : null; return !(l && l.indexOf(k) !== -1); }
   function featFetch(troll, cb) {
     fetch(FEAT_URL + '?troll=' + troll, { referrerPolicy: 'no-referrer' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-      .then(function (j) { if (j && (Array.isArray(j.desactivees) || j.desactivees === null)) { featSetCache(troll, j.desactivees || []); cb(j.desactivees || []); } else cb(null); });
+      .then(function (j) { if (j && (Array.isArray(j.desactivees) || j.desactivees === null)) { featSetCache(troll, j.desactivees || []); if (Array.isArray(j.activees)) featSetOn(troll, j.activees); cb(j.desactivees || []); } else cb(null); });
   }
   // d\u00e9marre tout de suite avec la copie locale (rafra\u00eechie en arri\u00e8re-plan) ; sans copie, attend le serveur 1,2 s au plus
   function featLoad(cb) {
@@ -4829,10 +4833,11 @@
     var intro = document.createElement('p'); intro.textContent = 'Choisis les fonctionnalit\u00e9s \u00e0 afficher. Le r\u00e9glage est enregistr\u00e9 sur le serveur pour ton troll : il te suit d\u2019un navigateur \u00e0 l\u2019autre. Il s\u2019applique \u00e0 l\u2019ouverture des pages suivantes.';
     var tb = document.createElement('table'); tb.className = 'mh_tdborder'; tb.style.cssText = 'width:100%';
     var boxes = [], statut = document.createElement('span'); statut.style.cssText = 'margin-left:10px;font-size:12px';
-    var lire = function () { return boxes.filter(function (b) { return !b.cb.checked; }).map(function (b) { return b.k; }); };
+    var lire = function () { return boxes.filter(function (b) { return !b.opt && !b.cb.checked; }).map(function (b) { return b.k; }); };
+    var lireOn = function () { return boxes.filter(function (b) { return b.opt && b.cb.checked; }).map(function (b) { return b.k; }); };
     var sauve = function () {
-      var l = lire(); featSetCache(troll, l); statut.textContent = 'Enregistrement\u2026';
-      fetch(FEAT_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'troll=' + encodeURIComponent(troll) + '&desactivees=' + encodeURIComponent(l.join(',')), referrerPolicy: 'no-referrer' })
+      var l = lire(), on = lireOn(); featSetCache(troll, l); featSetOn(troll, on); statut.textContent = 'Enregistrement\u2026';
+      fetch(FEAT_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'troll=' + encodeURIComponent(troll) + '&desactivees=' + encodeURIComponent(l.join(',')) + '&activees=' + encodeURIComponent(on.join(',')), referrerPolicy: 'no-referrer' })
         .then(function (r) { statut.textContent = r.ok ? 'Enregistr\u00e9 sur le serveur \u2713' : 'Enregistrement impossible (serveur MH)'; }, function () { statut.textContent = 'Enregistrement impossible (serveur MH)'; });
     };
     FEATURES.forEach(function (g) {
@@ -4840,17 +4845,17 @@
       g[1].forEach(function (f) {
         var r = document.createElement('tr'); r.className = 'mh_tdpage';
         var td = document.createElement('td'); td.style.width = '28px'; td.style.textAlign = 'center';
-        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'mhx-f-' + f[0]; cb.checked = feat(f[0]);
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'mhx-f-' + f[0]; cb.checked = f[2] ? featOn(troll).indexOf(f[0]) !== -1 : feat(f[0]);
         cb.addEventListener('change', sauve);
         td.appendChild(cb);
         var lb = document.createElement('td'), lab = document.createElement('label'); lab.htmlFor = cb.id; lab.textContent = f[1]; lab.style.cursor = 'pointer'; lb.appendChild(lab);
-        r.appendChild(td); r.appendChild(lb); tb.appendChild(r); boxes.push({ k: f[0], cb: cb });
+        r.appendChild(td); r.appendChild(lb); tb.appendChild(r); boxes.push({ k: f[0], cb: cb, opt: !!f[2] });
       });
     });
     var bar = document.createElement('p');
     [['Tout activer', true], ['Tout d\u00e9sactiver', false]].forEach(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mh_form_submit'; b.textContent = x[0]; b.style.marginRight = '6px';
-      b.addEventListener('click', function () { boxes.forEach(function (y) { y.cb.checked = x[1]; }); sauve(); });
+      b.addEventListener('click', function () { boxes.forEach(function (y) { if (!(y.opt && x[1])) y.cb.checked = x[1]; }); sauve(); }); // « Tout activer » ne coche pas les options d\u00e9coch\u00e9es par d\u00e9faut
       bar.appendChild(b);
     });
     bar.appendChild(statut);
@@ -4858,7 +4863,7 @@
     var pied = document.getElementById('footer1');
     if (pied && pied.parentNode === main) main.insertBefore(box, pied); else main.appendChild(box);
     // reflete le dernier reglage du serveur (autre navigateur)
-    featFetch(troll, function (l) { if (l) boxes.forEach(function (b) { b.cb.checked = l.indexOf(b.k) === -1; }); });
+    featFetch(troll, function (l) { if (l) boxes.forEach(function (b) { b.cb.checked = b.opt ? featOn(troll).indexOf(b.k) !== -1 : l.indexOf(b.k) === -1; }); });
   }
 
   // Page de connexion du jeu : seuls les trolls de la liste peuvent cliquer sur les boutons ; pour les autres, ils s'enfuient (easter egg).
