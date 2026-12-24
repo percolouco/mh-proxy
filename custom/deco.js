@@ -24,6 +24,7 @@
     var calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var COULEURS = ['#e23b4e', '#2fa36b', '#f2b134', '#4c6ef5'];
     var NS = 'http://www.w3.org/2000/svg';
+    var ECHELLE = window.innerWidth < 700 ? 0.8 : 1, LARG = Math.round(140 * ECHELLE), HAUT = Math.round(52 * ECHELLE);
 
     function style() {
         var s = document.createElement('style');
@@ -34,15 +35,13 @@
             '@keyframes deco-clignote{0%,100%{opacity:1}50%{opacity:.35}}' +
             '@keyframes deco-halo{0%,100%{opacity:.45}50%{opacity:.05}}' +
             '#deco-neige{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8990}' +
-            '#deco-bonhomme{position:fixed;left:0;top:0;width:40px;height:48px;padding:0;margin:0;border:0;background:none;cursor:pointer;z-index:9001;min-width:0;box-shadow:none}' +
+            '#deco-bonhomme{position:fixed;left:0;top:0;width:' + LARG + 'px;height:' + HAUT + 'px;padding:0;margin:0;border:0;background:none;cursor:pointer;z-index:9001;min-width:0;box-shadow:none}' +
             '#deco-bonhomme svg{display:block;overflow:visible}' +
             '#deco-bonhomme .j{transform-box:fill-box;transform-origin:50% 0}' +
-            '#deco-bonhomme.marche .jg{animation:deco-pas .36s ease-in-out infinite alternate}' +
-            '#deco-bonhomme.marche .jd{animation:deco-pas .36s ease-in-out infinite alternate-reverse}' +
-            '#deco-bonhomme.assis .jg{animation:deco-balance 1.6s ease-in-out infinite alternate}' +
-            '#deco-bonhomme.assis .jd{animation:deco-balance 1.6s ease-in-out -.8s infinite alternate}' +
-            '@keyframes deco-pas{from{transform:rotate(26deg)}to{transform:rotate(-26deg)}}' +
-            '@keyframes deco-balance{from{transform:rotate(12deg)}to{transform:rotate(-14deg)}}' +
+            '#deco-bonhomme.marche .jg{animation:deco-pas .3s ease-in-out infinite alternate}' +
+            '#deco-bonhomme.marche .jd{animation:deco-pas .3s ease-in-out infinite alternate-reverse}' +
+            '#deco-bonhomme.assis .nez{animation:deco-halo 1.4s ease-in-out infinite}' +
+            '@keyframes deco-pas{from{transform:rotate(38deg)}to{transform:rotate(-38deg)}}' +
             (calme ? '.deco-fil *,#deco-bonhomme *{animation:none!important}' : '') +
             '@media print{.deco-fil,#deco-neige,#deco-bonhomme{display:none}}';
         document.head.appendChild(s);
@@ -142,20 +141,30 @@
     }
 
     /* ---------- Le bonhomme ---------- */
+    function renne(x, nez) {
+        function patte(dx, c) { return '<g class="j ' + c + '"><rect x="' + dx + '" y="33" width="2.6" height="13" rx="1.2" fill="#6b4423"/><rect x="' + dx + '" y="44" width="2.6" height="3" fill="#2b2b2b"/></g>'; }
+        return '<g transform="translate(' + x + ' 0)">' + patte(4, 'jg') + patte(18, 'jd') +
+            '<ellipse cx="13" cy="31" rx="12" ry="7" fill="#9a6633"/>' + patte(8, 'jd') + patte(22, 'jg') +
+            '<path d="M2 28l-4-4" stroke="#f3e6d3" stroke-width="3" stroke-linecap="round"/>' +
+            '<path d="M19 30l5-13l6 2l-4 14z" fill="#9a6633"/><ellipse cx="29" cy="18" rx="7" ry="5" fill="#a8733d"/>' +
+            '<path d="M24 14l-3-5l1-4M21 9l-4-2M27 13l1-6l4-3M28 7l-2-4" stroke="#6b4423" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+            '<circle cx="29" cy="16.500" r="1" fill="#222"/>' +
+            '<circle class="' + (nez ? 'nez-halo' : '') + '" cx="35.500" cy="19" r="' + (nez ? 2.6 : 1.6) + '" fill="' + (nez ? '#ff2f2f' : '#3a2a1a') + '"/>' +
+            (nez ? '<circle class="nez" cx="35.500" cy="19" r="5" fill="#ff2f2f" opacity=".3"/>' : '') +
+            '<path d="M18 27q4 6 9 -1" stroke="#c8233a" stroke-width="2.200" fill="none"/><circle cx="23" cy="30.500" r="1.600" fill="#f2c14e"/></g>';
+    }
     var DESSIN =
-        '<svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true">' +
-        '<ellipse cx="9" cy="24" rx="7" ry="8.5" fill="#8a5a2b"/><path d="M6 17q3-4 7-1" stroke="#5e3a18" stroke-width="2" fill="none"/>' +
-        '<g class="j jg"><rect x="13.5" y="36" width="5" height="8" rx="2" fill="#9b1b2e"/><path d="M13 42h6a3 3 0 0 1 3 3v1h-9z" fill="#2b2b2b"/></g>' +
-        '<g class="j jd"><rect x="21.5" y="36" width="5" height="8" rx="2" fill="#9b1b2e"/><path d="M21 42h6a3 3 0 0 1 3 3v1h-9z" fill="#2b2b2b"/></g>' +
-        '<ellipse cx="20" cy="29" rx="11.5" ry="10" fill="#c8233a"/>' +
-        '<rect x="9" y="31" width="22" height="3.4" fill="#2b2b2b"/><rect x="17.5" y="30.4" width="5" height="4.6" rx="1" fill="none" stroke="#f2c14e" stroke-width="1.3"/>' +
-        '<circle cx="30.5" cy="29" r="2.8" fill="#2f6b3a"/><circle cx="10" cy="29" r="2.8" fill="#2f6b3a"/>' +
-        '<circle cx="20" cy="16" r="7" fill="#f0c39a"/>' +
-        '<path d="M12.5 17c-1 8 4 12 7.5 12s8.5-4 7.500-12q-3 3-7.500 1.500q-4.500 1.500-7.500-1.500z" fill="#fff" stroke="#cfd6de" stroke-width=".6"/>' +
-        '<circle cx="17.3" cy="14.5" r="1" fill="#222"/><circle cx="22.700" cy="14.500" r="1" fill="#222"/><circle cx="20" cy="17" r="1.800" fill="#e2836f"/>' +
-        '<path d="M12 11C13 3 22 0 27 4q5 4 6 10q-4-4-7-3z" fill="#c8233a"/>' +
-        '<rect x="11" y="9" width="18" height="3.800" rx="1.900" fill="#fff" stroke="#cfd6de" stroke-width=".6"/>' +
-        '<circle cx="33" cy="15" r="3" fill="#fff" stroke="#cfd6de" stroke-width=".6"/></svg>';
+        '<svg viewBox="0 0 140 52" width="' + LARG + '" height="' + HAUT + '" aria-hidden="true">' +
+        // renes au bout des renes (attaches), puis le traineau
+        '<path d="M37 31Q55 40 70 30T108 29" stroke="#7a1420" stroke-width="1.200" fill="none"/>' +
+        renne(62, false) + renne(98, true) +
+        '<ellipse cx="9" cy="23" rx="8" ry="9" fill="#8a5a2b"/><path d="M5 15q4-4 8-1" stroke="#5e3a18" stroke-width="2" fill="none"/>' +
+        '<ellipse cx="24" cy="29" rx="8" ry="8" fill="#c8233a"/><circle cx="24" cy="17" r="6" fill="#f0c39a"/>' +
+        '<path d="M17.500 18c-1 7 3 11 6.500 11s7.500-4 6.500-11q-3 3-6.500 1.500q-3.500 1.500-6.500-1.500z" fill="#fff" stroke="#cfd6de" stroke-width=".6"/>' +
+        '<circle cx="22" cy="15.500" r=".9" fill="#222"/><circle cx="26.500" cy="15.500" r=".9" fill="#222"/><circle cx="24.500" cy="18" r="1.600" fill="#e2836f"/>' +
+        '<path d="M17 12C18 5 26 2 30 6q4 3 4 9q-3-4-6-3z" fill="#c8233a"/><rect x="16" y="10" width="16" height="3.400" rx="1.700" fill="#fff" stroke="#cfd6de" stroke-width=".6"/><circle cx="34" cy="16" r="2.600" fill="#fff" stroke="#cfd6de" stroke-width=".6"/>' +
+        '<path d="M2 26q6-2 12 3h16q4-1 7-6q5 3 2 11q-3 8-12 8H12q-9 0-10-16z" fill="#b3172c" stroke="#f2c14e" stroke-width="1.400"/>' +
+        '<path d="M10 42v5M30 42v5" stroke="#8a6a1f" stroke-width="2"/><path d="M1 46q2 3 8 2.500h30q7-1 5-8" stroke="#d9a521" stroke-width="2.400" fill="none" stroke-linecap="round"/></svg>';
 
     function bonhomme() {
         var b = document.createElement('button');
@@ -164,13 +173,13 @@
         b.title = 'Ho ho ho';
         b.innerHTML = DESSIN;
         document.body.appendChild(b);
-        var x = -50, y = window.innerHeight - 50, depart = null, cible = null, debut = 0, duree = 1, fin = 0, sens = 1;
+        var x = -LARG - 10, y = window.innerHeight * 0.3, depart = null, cible = null, debut = 0, duree = 1, fin = 0, sens = 1;
 
         function perchoirs() {
             var liste = document.querySelectorAll('.nav-container nav, h1, h2, h3, table, fieldset, .card, button:not(#deco-bonhomme), select, input[type=submit]');
             return Array.prototype.filter.call(liste, function (e) {
                 var r = e.getBoundingClientRect();
-                return r.width > 60 && r.height > 10 && r.top > 50 && r.top < window.innerHeight - 20 && r.right > 60 && r.left < window.innerWidth - 60;
+                return r.width > 60 && r.height > 10 && r.top > 50 && r.top < window.innerHeight - 20 && r.right > 60 && r.left < window.innerWidth - 60 && r.top > HAUT;
             });
         }
         function partir() {
@@ -179,29 +188,30 @@
             depart = { x: x, y: y };
             var a = arrivee();
             sens = a.x >= x ? 1 : -1;
-            duree = Math.max(900, Math.hypot(a.x - x, a.y - y) * 9);
+            duree = Math.max(1400, Math.hypot(a.x - x, a.y - y) * 6);
             debut = performance.now();
             fin = 0;
             b.className = 'marche';
         }
         // Position recalculee a chaque image : le bonhomme suit son perchoir quand la page defile.
         function arrivee() {
-            if (!cible.e || !cible.e.isConnected) return { x: (window.innerWidth - 40) * cible.part, y: window.innerHeight - 48 };
+            if (!cible.e || !cible.e.isConnected) return { x: Math.max(0, window.innerWidth - LARG) * cible.part, y: window.innerHeight - HAUT };
             var r = cible.e.getBoundingClientRect();
-            var gauche = Math.max(r.left, 20), droite = Math.min(r.right, window.innerWidth) - 40;
-            return { x: gauche + Math.max(0, droite - gauche) * cible.part, y: r.top - 37 }; // assis : bas du manteau sur le bord
+            var gauche = Math.max(r.left, 4), droite = Math.min(r.right, window.innerWidth) - LARG;
+            var px = gauche + Math.max(0, droite - gauche) * cible.part;
+            return { x: Math.max(0, Math.min(px, window.innerWidth - LARG)), y: r.top - HAUT + 2 }; // patins poses sur le bord
         }
         function image(t) {
             var a = arrivee();
             var k = Math.min(1, (t - debut) / duree);
             if (k < 1) {
-                var saut = Math.abs(a.y - depart.y) > 20 ? Math.sin(Math.PI * k) * 60 : 0;
+                var saut = Math.sin(Math.PI * k) * Math.min(90, 30 + Math.hypot(a.x - depart.x, a.y - depart.y) / 6); // il vole
                 x = depart.x + (a.x - depart.x) * k;
                 y = depart.y + (a.y - depart.y) * k - saut;
             } else {
                 x = a.x; y = a.y;
                 if (!fin) { fin = t + 6000 + Math.random() * 8000; b.className = 'assis'; }
-                if (t > fin || y < -60 || y > window.innerHeight) partir();
+                if (t > fin || y < -HAUT || y > window.innerHeight) partir();
             }
             b.style.transform = 'translate(' + x + 'px,' + y + 'px) scaleX(' + sens + ')';
             requestAnimationFrame(image);
@@ -209,7 +219,7 @@
         b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); partir(); });
         if (calme) {
             b.className = 'assis';
-            b.style.transform = 'translate(' + (window.innerWidth - 60) + 'px,' + (window.innerHeight - 56) + 'px)';
+            b.style.transform = 'translate(' + (window.innerWidth - LARG - 8) + 'px,' + (window.innerHeight - HAUT - 8) + 'px)';
             return;
         }
         partir();
