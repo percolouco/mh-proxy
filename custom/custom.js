@@ -4795,6 +4795,9 @@
       ['taniere_categories', 'Cat\u00e9gories de tes tani\u00e8res (GT) lues dans le jeu (lecture seule) pour la page Tani\u00e8res du site MH, au plus toutes les 12 h'],
       ['forum_suivi', 'Suivi du forum MH : bouton \ud83d\udd14 Forum dans le jeu, bouton Suivre ce sujet sur le forum, r\u00e9ponses re\u00e7ues sur les sujets suivis par le groupe']
     ]],
+    ['Toutes les pages', [
+      ['decor', 'D\u00e9cor de f\u00eate : flocons, guirlande et p\u00e8re No\u00ebl (recharger la page apr\u00e8s changement)']
+    ]],
     ['Menu', [
       ['menu_it', 'Bouton \u00ab IT \u00bb'],
       ['menu_pistage', 'Image des points cardinaux (pistage)'],
