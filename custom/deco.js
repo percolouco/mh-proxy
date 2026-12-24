@@ -6,6 +6,8 @@
     var POUR_TOUS = false;
 
     var essai = false;
+    // Ajouter #volves=1 a l'adresse ne recharge pas la page : on le fait ici.
+    window.addEventListener('hashchange', function () { if (/volves=[01]/.test(location.hash)) location.reload(); });
     try {
         var adresses = location.search + location.hash;
         try { adresses += window.top.location.search + window.top.location.hash; } catch (e) {}
@@ -214,7 +216,8 @@
     function roles() {
         if (!document.body || document.body.tagName !== 'BODY') return null; // jeu de cadres
         if (window.self === window.top) return { fil: true, neige: true, bonhomme: true };
-        try { void window.parent.location.href; } catch (e) { return null; } // IT dans le cadre du jeu
+        // IT ouverte depuis le jeu : elle remplace le cadre "Contenu" (la guirlande est deja dans le menu du jeu).
+        try { void window.parent.location.href; } catch (e) { return window.name === 'Contenu' ? { neige: true, bonhomme: true } : null; }
         if (window.name === 'Contenu') return { neige: true, bonhomme: true };
         if (window.innerWidth < 260 && window.innerHeight > 300) return { fil: true };
         return null; // cadres internes (onglets de la Vue 2D, etc.)
