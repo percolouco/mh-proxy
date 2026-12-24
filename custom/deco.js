@@ -30,9 +30,11 @@
         var s = document.createElement('style');
         s.textContent =
             '.deco-fil{position:absolute;top:0;width:34px;pointer-events:none;overflow:visible;z-index:9000}' +
-            '.deco-fil .amp{animation:deco-clignote 2.4s ease-in-out infinite}' +
-            '.deco-fil .halo{animation:deco-halo 2.4s ease-in-out infinite;opacity:.25}' +
-            '@keyframes deco-clignote{0%,100%{opacity:1}50%{opacity:.35}}' +
+            // Chenillard : chaque ampoule s'allume apres la precedente (vague qui descend).
+            '.deco-fil .amp{animation:deco-clignote 1.6s linear infinite;opacity:.25}' +
+            '.deco-fil .halo{animation:deco-halo-fil 1.6s linear infinite;opacity:0}' +
+            '@keyframes deco-clignote{0%,18%{opacity:1}30%,92%{opacity:.25}100%{opacity:1}}' +
+            '@keyframes deco-halo-fil{0%,18%{opacity:.55}30%,92%{opacity:0}100%{opacity:.55}}' +
             '@keyframes deco-halo{0%,100%{opacity:.45}50%{opacity:.05}}' +
             '#deco-neige{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8990}' +
             '#deco-bonhomme{position:fixed;left:0;top:0;width:' + LARG + 'px;height:' + HAUT + 'px;padding:0;margin:0;border:0;background:none;cursor:pointer;z-index:9001;min-width:0;box-shadow:none}' +
@@ -63,7 +65,7 @@
         el('path', { d: d, fill: 'none', stroke: '#1f4a28', 'stroke-width': 2.4 }, svg);
         for (var j = 0; j < n; j++) {
             var g = el('g', { transform: 'translate(' + (j % 2 ? 23 : 11) + ' ' + (j * pas + pas / 2) + ') rotate(' + (j % 2 ? -25 : 25) + ')' }, svg);
-            var c = COULEURS[j % 4], retard = (-(j % 4) * 0.6) + 's';
+            var c = COULEURS[j % 4], retard = ((j % 8) * 0.2 - 1.6).toFixed(1) + 's';
             el('circle', { 'class': 'halo', cy: 10, r: 11, fill: c }, g).style.animationDelay = retard;
             el('rect', { x: -2, y: 0, width: 4, height: 4, rx: 1, fill: '#4a4a4a' }, g);
             el('path', { 'class': 'amp', d: 'M0 3.5C6 6 6.5 14 0 20C-6.5 14 -6 6 0 3.5Z', fill: c, stroke: '#fff8e0', 'stroke-width': 0.8 }, g).style.animationDelay = retard;
