@@ -1761,12 +1761,16 @@
     var mpa = /Cette action vous a co\u00fbt\u00e9 (\d+) PA/.exec(txt);
     var mpv = /gagn\u00e9 (\d+) points? de Vie gr\u00e2ce au Vampirisme/i.exec(txt);
     var pa = mpa ? parseInt(mpa[1], 10) : 0, pv = mpv ? parseInt(mpv[1], 10) : 0;
-    if (!pa && !pv) return;
+    // Acc\u00e9l\u00e9ration du M\u00e9tabolisme : PV restants et nouvelle DLA annonc\u00e9s par la page
+    var am = /avancer votre date limite d.action au (\d\d)\/(\d\d)\/(\d{4}) (\d\d:\d\d:\d\d)/i.exec(txt);
+    var reste = am && /Il vous reste actuellement (\d+) points? de vie/i.exec(txt);
+    var extra = am ? '&dla=' + encodeURIComponent(am[3] + '-' + am[2] + '-' + am[1] + ' ' + am[4]) + (reste ? '&pvr=' + reste[1] : '') : '';
+    if (!pa && !pv && !extra) return;
     var troll = playingTrollId();
     if (!troll) { mhdBadge('Profil IT : troll introuvable, PA non d\u00e9compt\u00e9s', true); return; }
     var sig = 5381;
     for (var i = 0; i < txt.length; i++) sig = ((sig * 33) ^ txt.charCodeAt(i)) >>> 0;
-    mhdPost(PA_PV_URL, 'troll=' + troll + '&pa=' + pa + '&pv=' + pv + '&sig=' + sig, function (ok) {
+    mhdPost(PA_PV_URL, 'troll=' + troll + '&pa=' + pa + '&pv=' + pv + '&sig=' + sig + extra, function (ok) {
       if (!ok) mhdBadge('Profil IT : PA / PV non mis \u00e0 jour', true);
     });
   }
@@ -4791,7 +4795,7 @@
       ['turnstart_gowaps', 'Encart \u00ab Mes gowaps \u00bb sur la page de connexion'],
       ['turnstart_refonte', 'Page de connexion : gowaps sur 2 colonnes, encart \u00ab \u00c0 traiter \u00bb, gowaps cliquables, blocs PX / bonus / \u00e9quipement / mouches masqu\u00e9s'],
       ['notif_whatsapp', 'Envoi sur WhatsApp des r\u00e9sultats d\u2019actions (sorts, comp\u00e9tences, potions, portails\u2026) quand tu ouvres la page de r\u00e9sultat'],
-      ['profil_pa_pv', 'Profil de l\u2019IT tenu \u00e0 jour apr\u00e8s chaque action : PA d\u00e9pens\u00e9s et PV regagn\u00e9s par Vampirisme (page de r\u00e9sultat)'],
+      ['profil_pa_pv', 'Profil de l\u2019IT tenu \u00e0 jour apr\u00e8s chaque action : PA d\u00e9pens\u00e9s, PV regagn\u00e9s par Vampirisme, PV et DLA apr\u00e8s une AM (page de r\u00e9sultat)'],
       ['kiki_envoi', 'Comptage de tes essais de sorts / comp\u00e9tences pour le Kiki Meter'],
       ['partage_donnees', 'Partage avec le groupe : position, bonus-malus, mission, infos du troll, tr\u00e9sors de ta vue, particularit\u00e9s des gowaps'],
       ['ordres_vue', 'Port\u00e9e de vue du suivant (pages Profil et Ordres)'],
