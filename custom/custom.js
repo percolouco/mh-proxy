@@ -307,7 +307,7 @@
   // Page Ma vue : bouton « Cumuls » -> aperçu du message (heures de cumul des trolls du groupe ToD, ou forces de frappe à l'heure du cumul d'un troll « trigger »)
   // -> « Confirmer » -> groupe WhatsApp. Rien n'est envoyé avant le clic sur Confirmer ; l'aperçu est calculé par le serveur (lecture seule).
   var NOTIF_CUMULS_URL = '/_mhx/api/notif/cumuls_whatsapp.php';
-  var CUMULS_GROUPE = [['95681', 'Perco'], ['101587', 'Killdray'], ['113075', 'Telekom'], ['113379', 'Flak Flak'], ['101586', 'Taotd']];
+  var CUMULS_GROUPE = [['95681', 'Perco'], ['101587', 'Killdray'], ['101617', 'Free'], ['113379', 'Flak Flak'], ['101586', 'Taotd']]; // Free : remplac\u00e9 par le troll \u00e9veill\u00e9 de la maisonn\u00e9e d'apr\u00e8s le serveur
   function addCumulsButton() {
     if (!/\/Play_vue2\.php$/.test(location.pathname)) return;
     var tries = 0;
@@ -359,6 +359,8 @@
           .then(function (j) {
             if (n !== jeton) return;
             prev.style.opacity = '';
+            var m = j && j.maisonnee; // troll \u00e9veill\u00e9 de la maisonn\u00e9e Free / Telekom / Minitel
+            if (m) [].forEach.call(sel.options, function (o) { if (['101617', '113075', '113620'].indexOf(o.value) >= 0) { var choisi = o.selected; o.value = m.id; o.textContent = m.nom; o.selected = choisi; } });
             if (j && j.message) { prev.textContent = j.message; ok.disabled = false; } else prev.textContent = 'Calcul impossible' + (j && j.error ? ' : ' + j.error : '.');
           });
       };
