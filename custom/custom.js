@@ -1790,6 +1790,27 @@
       mhdBadge(ok ? 'Vue lointaine enregistr\u00e9e dans l\u2019IT (Vue 2D)' : 'Vue lointaine : envoi \u00e0 l\u2019IT impossible', !ok);
     });
   }
+  // Page « Tani\u00e8res > \u00c9tat des comptes » : les lignes affich\u00e9es (retraits / d\u00e9p\u00f4ts en banque, services, entretien) sont envoy\u00e9es \u00e0 l\u2019IT
+  // (Finances GT). Lecture seule : la page n'est que lue, aucune page suivante n'est demand\u00e9e.
+  var GT_COMPTES_URL = '/_mhx/api/notif/gt_comptes.php';
+  function sendComptesGt() {
+    if (!/\/Play_a_Action\.php$/.test(location.pathname) || !/[?&]sub=compte\b/.test(location.search)) return;
+    var lignes = [];
+    document.querySelectorAll('table tr').forEach(function (tr) {
+      if (tr.cells.length !== 6) return;
+      var c = [].map.call(tr.cells, function (td) { return td.textContent.replace(/[\s\u00a0]+/g, ' ').trim(); });
+      var d = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d:\d\d:\d\d)$/.exec(c[0]), gt = /^\[(\d+)\]/.exec(c[1]);
+      if (!d || !gt || !/^-?\d+$/.test(c[3]) || !/^-?\d+$/.test(c[4])) return;
+      lignes.push([d[3] + '-' + d[2] + '-' + d[1] + ' ' + d[4], +gt[1], c[2], +c[3], +c[4], c[5]]);
+    });
+    if (!lignes.length) return;
+    var troll = playingTrollId() || currentTrollId();
+    if (!troll) return;
+    mhdPost(GT_COMPTES_URL, 'troll=' + troll + '&lignes=' + encodeURIComponent(JSON.stringify(lignes)), function (ok) {
+      mhdBadge(ok ? 'Comptes de la tani\u00e8re enregistr\u00e9s dans l\u2019IT (Finances GT)' : 'Comptes de la tani\u00e8re : envoi \u00e0 l\u2019IT impossible', !ok);
+    });
+  }
+
   function sendPortalNotice() {
     if (!/\/Play_a_ActionResult\.php$/.test(location.pathname) || !document.body) return;
     var txt = document.body.textContent.replace(/[\s\u00a0]+/g, ' ');
@@ -4813,6 +4834,7 @@
       ['notif_whatsapp', 'Envoi sur WhatsApp des r\u00e9sultats d\u2019actions (sorts, comp\u00e9tences, potions, portails\u2026) quand tu ouvres la page de r\u00e9sultat'],
       ['profil_pa_pv', 'Profil de l\u2019IT tenu \u00e0 jour apr\u00e8s chaque action : PA d\u00e9pens\u00e9s, PV regagn\u00e9s par Vampirisme, PV et DLA apr\u00e8s une AM (page de r\u00e9sultat)'],
       ['vl_envoi', 'Vision lointaine envoy\u00e9e automatiquement dans la Vue 2D de l\u2019IT (onglet \u00ab Vue lointaine \u00bb, partag\u00e9e avec le groupe)'],
+      ['gt_comptes', '\u00c9tat des comptes des tani\u00e8res envoy\u00e9 \u00e0 l\u2019IT (Finances GT) quand tu ouvres la page'],
       ['kiki_envoi', 'Comptage de tes essais de sorts / comp\u00e9tences pour le Kiki Meter'],
       ['partage_donnees', 'Partage avec le groupe : position, bonus-malus, mission, infos du troll, tr\u00e9sors de ta vue, particularit\u00e9s des gowaps'],
       ['ordres_vue', 'Port\u00e9e de vue du suivant (pages Profil et Ordres)'],
@@ -5122,7 +5144,7 @@
     appel(null);
   }
 
-  function demarrer() { if (COLLECTE) { collecter(); return; } addLoginGarde(); restaurerLimiteOubliee(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); addLieuxBouton(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('menu_vue_entiere') && addVueEntiere(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_pa_pv') && sendPaPv(); feat('vl_envoi') && sendVueLointaine(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('suivants_ordre_couleur') && addOrdreCouleur(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_secouer_gt') && addSecouerGT(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('commandes_lien') && addCommandesLien(); feat('enchant_auto') && addEnchantAuto(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
+  function demarrer() { if (COLLECTE) { collecter(); return; } addLoginGarde(); restaurerLimiteOubliee(); try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } addVueSwitch(); syncVuePref(); applyBlocs(); if (vueEnabled()) { feat('vue_pv') && addMonsterPv(); feat('vue_aggro') && addAggroCol(); feat('vue_gowaps_liste') && colorVueGowaps(); feat('vue_marques') && colorVueMarks(); feat('vue_filtres_tresors') && addTresorFilters(); feat('vue_effets') && addEffectIcons(); feat('vue_trolls_etat') && addTrollEtat(); feat('vue_sacro') && addSacroClick(); feat('vue_cumuls') && addCumulsButton(); } feat('vue_maj_it') && sendVueMaj(); addLieuxBouton(); feat('notif_whatsapp') && sendPortalNotice(); feat('notif_whatsapp') && sendLancerNotice(); feat('partage_donnees') && rememberGowapPerks(); feat('forum_suivi') && addForumAlertes(); feat('menu_it') && addItButton(); feat('menu_pistage') && addPistageImage(); feat('menu_ecuyers') && addEcuyers(); feat('menu_vue_entiere') && addVueEntiere(); feat('partage_donnees') && sendBonusMalus(); if (feat('turnstart_gowaps')) { majInfosGowaps(addMesGowaps); addMesGowaps(); if (/\/TurnStart\.php$/.test(location.pathname)) setInterval(function () { majInfosGowaps(addMesGowaps); }, 60000); } feat('turnstart_familiers') && addAlerteFamiliers(); feat('kiki_envoi') && sendKiki(); feat('profil_pa_pv') && sendPaPv(); feat('vl_envoi') && sendVueLointaine(); feat('gt_comptes') && sendComptesGt(); feat('profil_kiki') && addKikiMeter(); feat('suivants_dla') && addFollowerDla(); feat('suivants_immo') && addSuivantsEtat(); feat('suivants_ordre_couleur') && addOrdreCouleur(); feat('transbahuter_gowaps') && addTransbahuterGowaps(); feat('partage_donnees') && sendMission(); feat('partage_donnees') && sendTrollInfo(); feat('monstre_analyse') && addMonsterAnalysis(); feat('monstre_aggro') && addMonsterAggro(); feat('monstre_finisseurs') && addFinisseurs(); feat('tp_prepa') && addTpPrepa(); feat('partage_donnees') && sendTresorsVue(); feat('ordres_tresors') && addTresorsOrdres(); feat('ordres_vue') && addGowapVue(); feat('ordres_dla') && addOrdreDistance(); feat('ordres_tresors') && addAllerChercherPopup(); feat('ordres_secouer_gt') && addSecouerGT(); feat('ordres_parcours') && addParcoursRecolte(); feat('partage_donnees') && rememberPosition(); feat('commandes') && addCommandesSync(); feat('commandes_lien') && addCommandesLien(); feat('enchant_auto') && addEnchantAuto(); feat('taniere_categories') && sendGtCategories(); feat('vue_gowaps_ramasseurs') && addGowapEvents(); feat('vue_portails') && addPortailDest(); feat('vue_portails_sorties') && addTpAlerte(); feat('vue_hypno') && addHypnoVue(); feat('vue_chasse') && addChasse(); feat('vue_tresors_ident') && addTresorsIdent(); feat('evenements_scriz') && addEventDetails();  addFeaturesOptions(); }
   function init() { try { var t = currentTrollId(); if (t) localStorage.setItem('mhx-troll', t); } catch (e) { /* ignore */ } featLoad(demarrer); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
