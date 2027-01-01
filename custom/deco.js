@@ -1,10 +1,10 @@
-/* Decor saisonnier, allume pour tous (POUR_TOUS).
-   Couper sur un navigateur : #volves=0 a l'adresse (#volves=1 pour remettre) ; dans le jeu, case de la page Options.
+/* Decor saisonnier, eteint par defaut (POUR_TOUS = false depuis le 01/01/2027).
+   Allumer sur un navigateur : #volves=1 a l'adresse (#volves=0 pour couper) ; dans le jeu, case de la page Options.
    Meme fichier dans mh (assets/js/deco.js) et mh-proxy (custom/deco.js) : garder les deux identiques. ASCII seulement. */
 (function () {
     'use strict';
 
-    var POUR_TOUS = true;
+    var POUR_TOUS = false;
     // Ajouter #volves=... a l'adresse ne recharge pas la page : on le fait ici.
     window.addEventListener('hashchange', function () { if (/volves=[01]/.test(location.hash)) location.reload(); });
 
@@ -12,12 +12,15 @@
     try {
         var adresses = location.search + location.hash;
         try { adresses += window.top.location.search + window.top.location.hash; } catch (e) {}
-        if (/[?#&]volves=1/.test(adresses)) localStorage.setItem('mh-volves', '1');
-        if (/[?#&]volves=0/.test(adresses)) localStorage.setItem('mh-volves', '0');
-        choix = localStorage.getItem('mh-volves');
+        if (/[?#&]volves=1/.test(adresses)) localStorage.setItem('mh-decor', '1');
+        if (/[?#&]volves=0/.test(adresses)) localStorage.setItem('mh-decor', '0');
+        choix = localStorage.getItem('mh-decor');
         // Proxy : case "decor" decochee dans les Options du jeu.
         var coupes = JSON.parse(localStorage.getItem('mhx-features') || '{}');
         for (var t in coupes) if (coupes[t] && coupes[t].indexOf('decor') !== -1) return;
+        // Proxy : case "decor" cochee (option decochee par defaut).
+        var actives = JSON.parse(localStorage.getItem('mhx-features-on') || '{}');
+        for (var u in actives) if (actives[u] && actives[u].indexOf('decor') !== -1) choix = '1';
     } catch (e) {}
     if (choix === '0' || (!POUR_TOUS && choix !== '1')) return;
 
